@@ -161,15 +161,27 @@ MEDICAL_KNOWLEDGE_CORPUS: list[dict[str, str]] = [
         ),
     },
     {
-        "id": "dicom_pacs_workflow",
-        "title": "DICOM Standards & Orthanc PACS Integration",
+        "id": "supported_modalities",
+        "title": "Supported Imaging Modalities (XR, CT, MR, US)",
         "category": "system",
-        "keywords": "dicom pacs orthanc cornerstone window leveling contrast hounsfield wado-rs qido-rs",
+        "keywords": "modalities modality supported support which scan x-ray xray ct mri ultrasound",
         "content": (
-            "Native medical imaging workflow standards supported by the platform:\n"
+            "The platform supports four diagnostic imaging modalities:\n"
+            "• Chest X-Ray (XR — Production MVP): TorchXRayVision DenseNet121 screening 18 thoracic pathologies with Grad-CAM localization and structured PDF reports.\n"
+            "• Chest CT (CT — Research Baseline): 4-class histology classification (adenocarcinoma, large_cell, normal, squamous).\n"
+            "• Brain MRI (MR — Research Baseline): 4-class tumor classification (glioma, meningioma, notumor, pituitary).\n"
+            "• Breast Ultrasound (US — Research Baseline): 3-class lesion classification (benign, malignant, normal)."
+        ),
+    },
+    {
+        "id": "dicom_workflow",
+        "title": "DICOM Standards & Window Leveling",
+        "category": "system",
+        "keywords": "dicom cornerstone window leveling contrast hounsfield",
+        "content": (
+            "Native medical imaging standards supported by the platform:\n"
             "• 16-Bit Dynamic Range: Reads full 4096-65536 shades of gray via pydicom without 8-bit dynamic loss.\n"
-            "• Window Leveling: Presets for Lung (WW 1500 / WC -600), Soft Tissue (WW 400 / WC 40), and Bone (WW 1500 / WC 400).\n"
-            "• Orthanc PACS Integration: Communicates via DICOMweb REST services (WADO-RS for retrieval, QIDO-RS for study queries, STOW-RS for storage)."
+            "• Window Leveling: Presets for Lung (WW 1500 / WC -600), Soft Tissue (WW 400 / WC 40), and Bone (WW 1500 / WC 400)."
         ),
     },
 ]
@@ -290,46 +302,58 @@ def _format_study_context_doc(ctx: dict[str, Any]) -> dict[str, str]:
     }
 
 
+def _is_truncated_reply(text: str, finish_reason: str | None) -> bool:
+    """Detect mid-sentence LLM truncation so we can fall back cleanly."""
+    clean = (text or "").strip()
+    if not clean:
+        return True
+    if finish_reason == "MAX_TOKENS" and not clean.endswith((".", "!", "?", ":", ")", "**")):
+        return True
+    if len(clean.split()) < 6 and not clean.endswith((".", "!", "?")):
+        return True
+    return False
+
+
 async def _generate_llm_response(prompt: str, context_text: str) -> Optional[str]:
     """Call optional Gemini or OpenAI endpoints if configured in environment."""
     # 1. Google Gemini API
     if settings.gemini_api_key:
         model = settings.gemini_model or "gemini-3.5-flash"
         url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent?key={settings.gemini_api_key}"
-        payload = {
-            "contents": [
-                {
-                    "parts": [
-                        {
-                            "text": (
-                                "You are the Radiology AI Clinical Assistant. Provide an ULTRA-SHORT, direct response "
-                                "(maximum 2 to 3 sentences or 3 concise bullet points, under 60-80 words total).\n"
-                                "- If the user query is a conversational greeting, thanks, or acknowledgment (e.g. 'thank you', 'ok', 'good morning'), reply politely in 1 short sentence.\n"
-                                "- If the user asks a clinical, diagnostic, or technical question, state the key finding or next action directly without boilerplate, essays, or unnecessary disclaimers.\n"
-                                "- Adhere to ACR and Fleischner standards.\n"
-                                "- Ground your answer strictly in the provided medical context.\n\n"
-                                f"### MEDICAL EVIDENCE & CONTEXT:\n{context_text}\n\n"
-                                f"### USER QUERY:\n{prompt}"
-                            )
-                        }
-                    ]
-                }
-            ],
-            "generationConfig": {"temperature": 0.2, "maxOutputTokens": 200},
-        }
-        try:
-            async with httpx.AsyncClient(timeout=5.0) as client:
-                res = await client.post(url, json=payload)
-                if res.status_code == 200:
-                    data = res.json()
-                    candidates = data.get("candidates", [])
-                    if candidates:
-                        parts = candidates[0].get("content", {}).get("parts", [])
-                        text = "".join(p.get("text", "") for p in parts if "text" in p).strip()
-                        if text:
-                            return text
-        except Exception:
-            pass
+        instruction = (
+            "You are the Radiology Clinical Assistant. Provide a clear, concise, complete response "
+            "(2 to 4 sentences or concise bullet points, always ending with complete sentences).\n"
+            "- If the user query is a conversational greeting, thanks, or acknowledgment, reply politely in 1 short sentence.\n"
+            "- If the user asks a clinical, diagnostic, or technical question, answer directly from the provided context.\n"
+            "- Ground your answer strictly in the provided medical context.\n\n"
+            f"### MEDICAL EVIDENCE & CONTEXT:\n{context_text}\n\n"
+            f"### USER QUERY:\n{prompt}"
+        )
+        for use_thinking_cfg in (True, False):
+            gen_cfg: dict[str, Any] = {"temperature": 0.2, "maxOutputTokens": 1024}
+            if use_thinking_cfg:
+                gen_cfg["thinkingConfig"] = {"thinkingBudget": 0}
+            payload = {
+                "contents": [{"parts": [{"text": instruction}]}],
+                "generationConfig": gen_cfg,
+            }
+            try:
+                async with httpx.AsyncClient(timeout=12.0) as client:
+                    res = await client.post(url, json=payload)
+                    if res.status_code == 400 and use_thinking_cfg:
+                        continue
+                    if res.status_code == 200:
+                        data = res.json()
+                        candidates = data.get("candidates", [])
+                        if candidates:
+                            finish_reason = candidates[0].get("finishReason")
+                            parts = candidates[0].get("content", {}).get("parts", [])
+                            text = "".join(p.get("text", "") for p in parts if "text" in p).strip()
+                            if text and not _is_truncated_reply(text, finish_reason):
+                                return text
+                    break
+            except Exception:
+                break
 
     # 2. OpenAI / Ollama compatible endpoint
     if settings.openai_api_key or settings.openai_api_base:
@@ -475,8 +499,11 @@ def _synthesize_deterministic_rag_answer(
                 lines.append(f"• **BI-RADS**: {tel['birads']}")
             return "\n".join(lines)
 
-    # 4. Specific study findings or diagnosis queries
-    if any(w in q_lower for w in ["finding", "diagnosis", "what does this show", "what does the scan show", "interpretation", "abnormality", "condition", "what is wrong"]):
+    # 4. Specific study findings, report, or diagnosis queries
+    if any(w in q_lower for w in [
+        "finding", "diagnosis", "report", "what does this", "what does the",
+        "show", "summary", "result", "interpretation", "abnormality", "condition", "what is wrong",
+    ]):
         if has_study:
             label = study_context.get("primary_label") or study_context.get("label")
             mod = study_context.get("modality", "XR")
@@ -484,9 +511,26 @@ def _synthesize_deterministic_rag_answer(
             tel = study_context.get("telemetry") or {}
             loc = tel.get("anatomical_location", "the visualized anatomy")
             diam = f", measuring approximately {tel.get('diameter_mm')} mm" if tel.get("diameter_mm") else ""
+            raw_imp = study_context.get("impression") or ""
+            clean_imp = re.sub(r"<[^<]+?>", " ", raw_imp).strip()
+            clean_imp = re.sub(r"\s+", " ", clean_imp)
             if any(n in label for n in ("Normal", "No Acute", "Negative")):
-                return f"**Study Finding ({mod})**: Primary assessment is **{label}** ({conf}% confidence). No acute focal lesions detected."
-            return f"**Study Finding ({mod})**: Primary finding is **{label}** ({conf}% confidence) in the **{loc}**{diam}. Check Grad-CAM overlay to review the focal region."
+                base = f"**Study Finding ({mod})**: Primary assessment is **{label}** ({conf}% confidence). No acute focal lesions detected."
+            else:
+                base = f"**Study Finding ({mod})**: Primary finding is **{label}** ({conf}% confidence) in the **{loc}**{diam}. Review the Grad-CAM overlay for focal localization."
+            if clean_imp:
+                return f"{base}\n\n**Report Impression**: {clean_imp}"
+            return base
+
+    # 4b. Supported modalities query
+    if any(w in q_lower for w in ["modalit", "supported", "which scan", "what scan"]):
+        return (
+            "**Supported Imaging Modalities**:\n"
+            "• **Chest X-Ray (XR — Production MVP)**: 18 thoracic pathologies with Grad-CAM localization and structured PDF reports.\n"
+            "• **Chest CT (CT — Research Baseline)**: 4-class histology classification (adenocarcinoma, large_cell, normal, squamous).\n"
+            "• **Brain MRI (MR — Research Baseline)**: 4-class tumor classification (glioma, meningioma, notumor, pituitary).\n"
+            "• **Breast Ultrasound (US — Research Baseline)**: 3-class lesion classification (benign, malignant, normal)."
+        )
 
     # 5. Standard RAG extraction from top retrieved documents (threshold guarded)
     if top_docs and top_docs[0][1] >= 0.15:
@@ -532,40 +576,40 @@ def _generate_llm_response_sync(prompt: str, context_text: str) -> Optional[str]
     if settings.gemini_api_key:
         model = settings.gemini_model or "gemini-3.5-flash"
         url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent?key={settings.gemini_api_key}"
-        payload = {
-            "contents": [
-                {
-                    "parts": [
-                        {
-                            "text": (
-                                "You are the Radiology AI Clinical Assistant. Provide an ULTRA-SHORT, direct response "
-                                "(maximum 2 to 3 sentences or 3 concise bullet points, under 60-80 words total).\n"
-                                "- If the user query is a conversational greeting, thanks, or acknowledgment (e.g. 'thank you', 'ok', 'good morning'), reply politely in 1 short sentence.\n"
-                                "- If the user asks a clinical, diagnostic, or technical question, state the key finding or next action directly without boilerplate, essays, or unnecessary disclaimers.\n"
-                                "- Adhere to ACR and Fleischner standards.\n"
-                                "- Ground your answer strictly in the provided medical context.\n\n"
-                                f"### MEDICAL EVIDENCE & CONTEXT:\n{context_text}\n\n"
-                                f"### USER QUERY:\n{prompt}"
-                            )
-                        }
-                    ]
-                }
-            ],
-            "generationConfig": {"temperature": 0.2, "maxOutputTokens": 200},
-        }
-        try:
-            with httpx.Client(timeout=5.0) as client:
-                res = client.post(url, json=payload)
-                if res.status_code == 200:
-                    data = res.json()
-                    candidates = data.get("candidates", [])
-                    if candidates:
-                        parts = candidates[0].get("content", {}).get("parts", [])
-                        text = "".join(p.get("text", "") for p in parts if "text" in p).strip()
-                        if text:
-                            return text
-        except Exception:
-            pass
+        instruction = (
+            "You are the Radiology Clinical Assistant. Provide a clear, concise, complete response "
+            "(2 to 4 sentences or concise bullet points, always ending with complete sentences).\n"
+            "- If the user query is a conversational greeting, thanks, or acknowledgment, reply politely in 1 short sentence.\n"
+            "- If the user asks a clinical, diagnostic, or technical question, answer directly from the provided context.\n"
+            "- Ground your answer strictly in the provided medical context.\n\n"
+            f"### MEDICAL EVIDENCE & CONTEXT:\n{context_text}\n\n"
+            f"### USER QUERY:\n{prompt}"
+        )
+        for use_thinking_cfg in (True, False):
+            gen_cfg: dict[str, Any] = {"temperature": 0.2, "maxOutputTokens": 1024}
+            if use_thinking_cfg:
+                gen_cfg["thinkingConfig"] = {"thinkingBudget": 0}
+            payload = {
+                "contents": [{"parts": [{"text": instruction}]}],
+                "generationConfig": gen_cfg,
+            }
+            try:
+                with httpx.Client(timeout=12.0) as client:
+                    res = client.post(url, json=payload)
+                    if res.status_code == 400 and use_thinking_cfg:
+                        continue
+                    if res.status_code == 200:
+                        data = res.json()
+                        candidates = data.get("candidates", [])
+                        if candidates:
+                            finish_reason = candidates[0].get("finishReason")
+                            parts = candidates[0].get("content", {}).get("parts", [])
+                            text = "".join(p.get("text", "") for p in parts if "text" in p).strip()
+                            if text and not _is_truncated_reply(text, finish_reason):
+                                return text
+                    break
+            except Exception:
+                break
 
     # 2. OpenAI / Ollama compatible endpoint
     if settings.openai_api_key or settings.openai_api_base:

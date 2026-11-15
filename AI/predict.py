@@ -283,11 +283,15 @@ def predict_chest_xray(
     image_path: str,
     hint_name: str | None = None,
     modality: str = "XR",
+    classifier_id: str | None = None,
 ) -> dict:
     """
     Run authentic PyTorch Deep Learning inference on preprocessed chest radiograph.
-    Does NOT use filename shortcuts or hardcoded responses.
+    Supports TorchXRayVision CheXNet (default) or registered torchvision XR classifiers.
     """
+    if classifier_id and classifier_id.lower() not in {"chexnet_densenet121", "xrv_densenet121"}:
+        return predict_classifier("xr", image_path, classifier_id=classifier_id)
+
     if _check_torch_available() and not _model_failed:
         try:
             import torch
@@ -325,6 +329,18 @@ def predict_chest_xray(
             uncertainty = _get_uncertainty_level(confidence, margin)
             pneumonia_prob = round(float(calibrated.get("Pneumonia", assessment["calibrated_probability"])), 4)
 
+            # Build full clinical classification map aligned with calibrated probabilities
+            clinical_scores: dict[str, float] = {}
+            for raw_name, score in raw_scores.items():
+                clin_name = LABEL_MAP.get(raw_name, raw_name)
+                cal_val = calibrated.get(clin_name)
+                val = round(float(cal_val if cal_val is not None else score), 4)
+                if clin_name in clinical_scores:
+                    clinical_scores[clin_name] = max(clinical_scores[clin_name], val)
+                else:
+                    clinical_scores[clin_name] = val
+            all_scores = dict(sorted(clinical_scores.items(), key=lambda x: x[1], reverse=True))
+
             return {
                 "primary_label": primary,
                 "confidence": round(float(confidence), 4),
@@ -334,6 +350,8 @@ def predict_chest_xray(
                 "opacity_assessment": assessment,
                 "differential_diagnosis": differential,
                 "all_findings": all_findings,
+                "all_scores": all_scores,
+                "classifier_id": "chexnet_densenet121",
                 "model_version": MODEL_VERSION,
                 "raw_scores": {k: round(v, 4) for k, v in raw_scores.items()},
                 "calibrated_scores": calibrated,
@@ -346,16 +364,19 @@ def predict_chest_xray(
     raise RuntimeError("Standalone XR model unavailable")
 
 
-def predict_baseline(name: str, image: Any) -> dict[str, Any]:
-    """Run baseline DenseNet121 inference for 'ct', 'mr'/'mri', or 'us'.
+def predict_classifier(
+    name: str,
+    image: Any,
+    classifier_id: str | None = None,
+) -> dict[str, Any]:
+    """Run registered torchvision classifier inference for 'xr', 'ct', 'mr'/'mri', or 'us'.
 
-    Loads model with load_baseline(name), normalizes input with preprocess_for(name, image),
-    computes probabilities = softmax(logits / temperature).
-    Returns response with status='research_baseline', calibrated=False, in_review_band=None,
-    model_metrics from normalize_meta, and modality_warning.
+    Loads model with load_classifier(name, classifier_id), normalizes input with
+    preprocess_for(name, image), and computes probabilities = softmax(logits / temperature).
     """
     import torch
-    from dl_models import load_baseline, normalize_meta
+    from conditions import CONDITION_INFO
+    from dl_models import get_classifier_spec, load_classifier, normalize_meta
     from preprocessing import preprocess_for
 
     key = name.lower()
@@ -368,10 +389,14 @@ def predict_baseline(name: str, image: Any) -> dict[str, Any]:
     elif key in {"ct"}:
         norm_name = "ct"
         mod_label = "CT"
+    elif key in {"xr", "xray", "x-ray"}:
+        norm_name = "xr"
+        mod_label = "XR"
     else:
-        raise ValueError(f"Unknown baseline modality: {name}")
+        raise ValueError(f"Unknown modality: {name}")
 
-    model, classes, temperature, raw_meta = load_baseline(norm_name)
+    spec = get_classifier_spec(norm_name, classifier_id)
+    model, classes, temperature, raw_meta = load_classifier(norm_name, classifier_id=spec["id"])
     norm_meta = normalize_meta(norm_name, raw_meta)
 
     tensor = preprocess_for(norm_name, image)
@@ -389,26 +414,26 @@ def predict_baseline(name: str, image: Any) -> dict[str, Any]:
 
     uncertainty_level = _get_uncertainty_level(confidence)
 
-    all_findings = [
-        {
+    all_findings = []
+    for cls_name, prob in sorted_scores:
+        info = CONDITION_INFO.get(cls_name, {})
+        all_findings.append({
             "condition": cls_name,
             "probability": round(float(prob), 4),
             "status": "unvalidated",
-            "category": "Baseline",
-            "urgency": "medium",
-            "icon": "📋",
+            "category": info.get("category", "Baseline"),
+            "urgency": info.get("urgency", "medium"),
+            "icon": info.get("icon", "📋"),
             "validated": False,
-        }
-        for cls_name, prob in sorted_scores
-    ]
+        })
 
     differential = [
         {"condition": f["condition"], "probability": f["probability"]}
         for f in all_findings
     ]
 
-    version_names = {"mri": "Brain MRI", "us": "Breast Ultrasound", "ct": "Chest CT"}
-    model_version = f"{version_names.get(norm_name, norm_name.upper())} DenseNet121 (Research Baseline)"
+    version_names = {"xr": "Chest X-Ray", "mri": "Brain MRI", "us": "Breast Ultrasound", "ct": "Chest CT"}
+    model_version = f"{version_names.get(norm_name, norm_name.upper())} {spec['display_name']} (Research Baseline)"
     margin = round(float(sorted_scores[0][1] - (sorted_scores[1][1] if len(sorted_scores) > 1 else 0.0)), 4)
 
     return {
@@ -419,6 +444,7 @@ def predict_baseline(name: str, image: Any) -> dict[str, Any]:
         "calibrated": False,
         "in_review_band": None,
         "status": "research_baseline",
+        "classifier_id": spec["id"],
         "all_scores": {k: round(float(v), 4) for k, v in all_scores.items()},
         "disclaimer": "Research baseline trained on one public dataset. Not clinically validated. Probabilities are not calibrated.",
         "model_metrics": norm_meta,
@@ -431,4 +457,11 @@ def predict_baseline(name: str, image: Any) -> dict[str, Any]:
         "prediction_margin": margin,
         "modality": mod_label,
     }
+
+
+def predict_baseline(name: str, image: Any, classifier_id: str | None = None) -> dict[str, Any]:
+    """Run baseline classifier inference for 'ct', 'mr'/'mri', or 'us'."""
+    if name.lower() not in {"mr", "mri", "us", "ultrasound", "ct"}:
+        raise ValueError(f"Unknown baseline modality: {name}")
+    return predict_classifier(name, image, classifier_id=classifier_id)
 

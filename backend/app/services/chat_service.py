@@ -110,14 +110,17 @@ TOPICS: list[tuple[list[str], str]] = [
         "anatomical location and lesion diameter, ranked differential diagnosis, and evidence-based clinical recommendations.",
     ),
     (
-        ["dicom", "pacs", "orthanc", "dicomweb"],
-        "The platform natively supports medical DICOM files and integrates with Orthanc PACS via DICOMweb. "
-        "DICOM files retain full 16-bit dynamic range, window/level presets (Lung, Soft Tissue, Bone), and patient metadata. "
-        "PACS service is accessible at http://localhost:8042.",
+        ["dicom", "windowing", "hounsfield"],
+        "The platform natively supports medical DICOM files via pydicom, retaining full 16-bit dynamic range, "
+        "window/level presets (Lung, Soft Tissue, Bone), and patient metadata.",
     ),
     (
-        ["hello", "hi", "hey", "help", "start"],
-        WELCOME,
+        ["modalit", "supported", "which scan", "what scan"],
+        "Supported modalities:\n"
+        "• Chest X-Ray (XR — Production MVP): 18 thoracic pathologies with Grad-CAM & PDF reports.\n"
+        "• Chest CT (CT — Research Baseline): 4-class histology classification.\n"
+        "• Brain MRI (MR — Research Baseline): 4-class tumor classification.\n"
+        "• Breast Ultrasound (US — Research Baseline): 3-class lesion classification.",
     ),
 ]
 

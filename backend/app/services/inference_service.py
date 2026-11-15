@@ -73,10 +73,15 @@ def run_report_only(prediction_data: dict, study_id: int, report_meta: dict | No
     )
 
 
-def run_prediction_only(image_path: str, modality: str | None = None, original_filename: str | None = None) -> dict:
+def run_prediction_only(
+    image_path: str,
+    modality: str | None = None,
+    original_filename: str | None = None,
+    classifier_id: str | None = None,
+) -> dict:
     readable, temp_file = _resolve_image_path(image_path)
     try:
-        prediction = run_modality_inference(readable, modality, original_filename)
+        prediction = run_modality_inference(readable, modality, original_filename, classifier_id=classifier_id)
         if not prediction.get("is_valid", True) or prediction.get("primary_label") == "Invalid Image Rejected":
             raise ValueError(prediction.get("rejection_reason") or "Uploaded file is not a valid medical scan.")
         return prediction
@@ -95,10 +100,11 @@ def run_full_analysis(
     modality: str | None = None,
     original_filename: str | None = None,
     report_meta: dict | None = None,
+    classifier_id: str | None = None,
 ) -> dict:
     readable, temp_file = _resolve_image_path(image_path)
     try:
-        prediction = run_modality_inference(readable, modality, original_filename)
+        prediction = run_modality_inference(readable, modality, original_filename, classifier_id=classifier_id)
         if not prediction.get("is_valid", True) or prediction.get("primary_label") == "Invalid Image Rejected":
             raise ValueError(prediction.get("rejection_reason") or "Uploaded file is not a valid medical scan.")
         processed = preprocess_image(readable)

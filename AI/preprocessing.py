@@ -256,11 +256,11 @@ def pad_square(im: Image.Image) -> Image.Image:
 
 
 def preprocess_for(name: str, image: Any) -> torch.Tensor:
-    """Preprocess image for DenseNet121 baseline models (CT, US, MRI).
+    """Preprocess image for torchvision classifiers (XR, CT, US, MRI).
 
     Returns a float32 PyTorch tensor of shape (1, 3, 224, 224).
     - CT and US: Image.convert("RGB") -> pad_square -> Resize((224,224)) -> ToTensor -> Normalize
-    - MRI: Image.convert("RGB") -> Resize((224,224)) -> ToTensor -> Normalize (NO padding)
+    - MRI and XR: Image.convert("RGB") -> Resize((224,224)) -> ToTensor -> Normalize (NO padding)
     """
     key = name.lower()
     if key in {"mr", "mri"}:
@@ -269,8 +269,10 @@ def preprocess_for(name: str, image: Any) -> torch.Tensor:
         norm_name = "us"
     elif key in {"ct"}:
         norm_name = "ct"
+    elif key in {"xr", "xray", "x-ray"}:
+        norm_name = "xr"
     else:
-        raise ValueError(f"Unknown baseline model name: {name}. Must be 'mri', 'us', or 'ct'.")
+        raise ValueError(f"Unknown model modality: {name}. Must be 'xr', 'mri', 'us', or 'ct'.")
 
     if isinstance(image, (str, Path)):
         p = Path(image)

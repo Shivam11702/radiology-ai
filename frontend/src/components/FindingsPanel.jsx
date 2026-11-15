@@ -1,23 +1,29 @@
 const URGENCY_COLORS = {
-  critical: 'border-rose-300 text-rose-700 bg-rose-50',
-  high: 'border-orange-300 text-orange-700 bg-orange-50',
-  medium: 'border-amber-300 text-amber-700 bg-amber-50',
-  none: 'border-emerald-300 text-emerald-700 bg-emerald-50',
+  critical: 'border-sk-red/30 text-sk-red bg-sk-primary',
+  high: 'border-sk-orange/30 text-sk-orange bg-sk-primary',
+  medium: 'border-sk-quaternary text-sk-muted bg-sk-primary',
+  low: 'border-sk-quaternary text-sk-muted bg-sk-primary',
+  none: 'border-sk-green/30 text-sk-green bg-sk-primary',
 }
 
 const STATUS_LABELS = {
-  detected: { text: 'Detected', class: 'bg-rose-600 text-white' },
-  possible: { text: 'Possible', class: 'bg-amber-500 text-white' },
+  detected: { text: 'Detected', class: 'bg-sk-red text-white', bar: 'bg-sk-red' },
+  possible: { text: 'Possible', class: 'bg-sk-orange text-white', bar: 'bg-sk-orange' },
+  unvalidated: { text: 'Baseline', class: 'bg-sk-muted text-white', bar: 'bg-sk-ink' },
 }
 
-export default function FindingsPanel({ findings, primaryLabel }) {
+export default function FindingsPanel({ findings, primaryLabel, isBaseline = false }) {
   if (!findings?.length) return null
 
   return (
     <div className="card">
-      <h3 className="font-display font-semibold text-slate-900 mb-1">All Detected Conditions</h3>
-      <p className="text-xs text-slate-500 mb-4">
-        AI screened for {findings.length}+ chest pathologies
+      <h3 className="font-display text-lg font-semibold tracking-tight text-sk-ink mb-1">
+        {isBaseline ? 'Classifications' : 'Detected Conditions'}
+      </h3>
+      <p className="text-xs text-sk-muted mb-4">
+        {isBaseline
+          ? `${findings.length} baseline classes evaluated`
+          : `${findings.length} thoracic conditions above threshold`}
       </p>
 
       <div className="space-y-2">
@@ -27,28 +33,34 @@ export default function FindingsPanel({ findings, primaryLabel }) {
           const urgency = URGENCY_COLORS[f.urgency] || URGENCY_COLORS.medium
 
           return (
-            <div key={f.condition}
+            <div
+              key={f.condition}
               className={`flex items-center gap-3 p-3 rounded-xl border transition-colors ${
-                isPrimary ? 'border-cyan-300 bg-cyan-50/70' : 'border-slate-200 bg-slate-50'
-              }`}>
-              <span className="text-sm font-semibold w-6 text-center text-slate-400">{i + 1}</span>
+                isPrimary
+                  ? 'border-sk-blue bg-sk-primary'
+                  : 'border-sk-quaternary bg-sk-secondary'
+              }`}
+            >
+              <span className="text-xs font-medium w-6 text-center text-sk-subtle">{i + 1}</span>
               <div className="flex-1 min-w-0">
                 <div className="flex items-center gap-2 flex-wrap">
-                  <span className="font-medium text-slate-800">{f.condition}</span>
+                  <span className="font-medium text-sm text-sk-ink">{f.condition}</span>
                   {isPrimary && (
-                    <span className="text-xs bg-cyan-600 text-white px-2 py-0.5 rounded-full font-medium">Primary</span>
+                    <span className="text-[11px] bg-sk-blue text-white px-2 py-0.5 rounded-full font-medium">
+                      Primary
+                    </span>
                   )}
-                  <span className={`text-xs px-2 py-0.5 rounded-full ${status.class}`}>{status.text}</span>
-                  <span className={`text-xs px-2 py-0.5 rounded-full border ${urgency}`}>{f.category}</span>
+                  <span className={`text-[11px] px-2 py-0.5 rounded-full ${status.class}`}>{status.text}</span>
+                  <span className={`text-[11px] px-2 py-0.5 rounded-full border ${urgency}`}>{f.category}</span>
                 </div>
-                <div className="flex items-center gap-2 mt-1.5">
-                  <div className="flex-1 h-2 bg-slate-200 rounded-full overflow-hidden">
+                <div className="flex items-center gap-2 mt-2">
+                  <div className="flex-1 h-1.5 bg-sk-quaternary rounded-full overflow-hidden">
                     <div
-                      className={`h-full rounded-full ${f.status === 'detected' ? 'bg-rose-500' : 'bg-amber-500'}`}
-                      style={{ width: `${f.probability * 100}%` }}
+                      className={`h-full rounded-full ${status.bar}`}
+                      style={{ width: `${Math.min(100, Math.max(0, f.probability * 100))}%` }}
                     />
                   </div>
-                  <span className="text-sm font-semibold text-slate-600 w-12 text-right">
+                  <span className="text-xs font-medium text-sk-muted w-12 text-right tabular-nums">
                     {(f.probability * 100).toFixed(1)}%
                   </span>
                 </div>

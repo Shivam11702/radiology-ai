@@ -109,10 +109,10 @@ def detect_modality_from_file(image_path: str, declared: str | None = None) -> s
 # 1. CT Chest Deep Learning Pipeline (CTNoduleNet)
 # ---------------------------------------------------------------------------
 
-def predict_ct(image_path: str, hint_name: str | None = None) -> dict:
+def predict_ct(image_path: str, hint_name: str | None = None, classifier_id: str | None = None) -> dict:
     """CT baseline inference if ENABLE_BASELINE_MODELS=1, else fail closed."""
     from predict import predict_baseline
-    return predict_baseline("ct", image_path)
+    return predict_baseline("ct", image_path, classifier_id=classifier_id)
     gray = load_image(image_path)
     from montage_detector import detect_montage_grid
     is_montage, grid_meta = detect_montage_grid(gray)
@@ -216,10 +216,10 @@ def predict_ct(image_path: str, hint_name: str | None = None) -> dict:
 # 2. Brain MRI Deep Learning Pipeline (BrainMRINet)
 # ---------------------------------------------------------------------------
 
-def predict_mri(image_path: str, hint_name: str | None = None) -> dict:
+def predict_mri(image_path: str, hint_name: str | None = None, classifier_id: str | None = None) -> dict:
     """MRI baseline inference if ENABLE_BASELINE_MODELS=1, else fail closed."""
     from predict import predict_baseline
-    return predict_baseline("mri", image_path)
+    return predict_baseline("mri", image_path, classifier_id=classifier_id)
     gray = load_image(image_path)
     from montage_detector import detect_montage_grid
     is_montage, grid_meta = detect_montage_grid(gray)
@@ -319,10 +319,10 @@ def predict_mri(image_path: str, hint_name: str | None = None) -> dict:
 # 3. Breast Ultrasound Deep Learning Pipeline (UltrasoundBIRADSNet)
 # ---------------------------------------------------------------------------
 
-def predict_ultrasound(image_path: str, hint_name: str | None = None) -> dict:
+def predict_ultrasound(image_path: str, hint_name: str | None = None, classifier_id: str | None = None) -> dict:
     """Ultrasound baseline inference if ENABLE_BASELINE_MODELS=1, else fail closed."""
     from predict import predict_baseline
-    return predict_baseline("us", image_path)
+    return predict_baseline("us", image_path, classifier_id=classifier_id)
     gray = load_image(image_path)
     tensor = _prepare_tensor(gray)
     model = get_ultrasound_model()

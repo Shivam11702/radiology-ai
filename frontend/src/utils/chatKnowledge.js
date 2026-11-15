@@ -81,24 +81,28 @@ const TOPICS = [
       'Click **Download PDF Report** on the Analyze panel to export a signed report with patient data, AI telemetry, dynamic findings, and recommendations.',
   },
   {
-    keys: ['dicom', 'pacs', 'orthanc', 'dicomweb'],
+    keys: ['modalit', 'supported', 'which scan', 'what scan'],
     answer:
-      'Integrated with Orthanc PACS via DICOMweb at http://localhost:8042 with 16-bit window/level presets (Lung, Soft Tissue, Bone).',
+      '**Supported Imaging Modalities**:\n' +
+      '• **Chest X-Ray (XR — Production MVP)**: 18 thoracic pathologies with Grad-CAM localization and PDF reports.\n' +
+      '• **Chest CT (CT — Research Baseline)**: 4-class histology classification (adenocarcinoma, large_cell, normal, squamous).\n' +
+      '• **Brain MRI (MR — Research Baseline)**: 4-class tumor classification (glioma, meningioma, notumor, pituitary).\n' +
+      '• **Breast Ultrasound (US — Research Baseline)**: 3-class lesion classification (benign, malignant, normal).',
+  },
+  {
+    keys: ['dicom', 'windowing', 'hounsfield'],
+    answer:
+      'Supports 16-bit medical DICOM files via pydicom with Lung, Soft Tissue, and Bone window/level presets.',
   },
   {
     keys: ['upload', 'analyze', 'how to', 'use app', 'how do i', 'steps', 'workflow', 'start'],
     answer:
-      'Workflow: Analyze → select patient & modality → upload scan or pick demo case → click **Run AI Analysis** → inspect Grad-CAM & telemetry → download report.',
+      'Workflow: Analyze → select patient & modality → upload scan or pick demo case → click **Run Analysis** → inspect Grad-CAM & measurements → download PDF report.',
   },
   {
     keys: ['normal', 'negative', 'no finding', 'healthy'],
     answer:
       '**Normal**: No acute consolidation, pneumothorax, effusion, or suspicious mass detected. Clinical correlation is recommended if symptoms persist.',
-  },
-  {
-    keys: ['hello', 'hi', 'hey', 'help', 'start'],
-    answer:
-      "Hello! I'm your Radiology AI Clinical Assistant. Ask about findings, Grad-CAM overlays, next clinical steps, or diagnostic guidelines.",
   },
 ]
 
@@ -152,12 +156,13 @@ function replyFromStudy(text, ctx) {
     return `**Next Steps (CXR - ${label})**:\n1. Finding centered in **${loc}** (${conf} confidence).\n2. Correlate with auscultation, temperature, and inflammatory labs (CBC, CRP).\n3. Repeat CXR in 4–6 weeks to verify radiographic resolution.`
   }
 
-  // 4. General study findings
-  if (/(this|my|result|finding|diagnosis|study|mean|wrong|disease|where|location)/.test(t)) {
-    if (label.includes('Normal') || label.includes('No Acute') || label.includes('Negative')) {
-      return `**Study Finding (${modality})**: Primary assessment is **${label}** (${conf} confidence). No acute focal lesions or consolidations were detected.`
-    }
-    return `**Study Finding (${modality})**: Primary finding is **${label}** (${conf} confidence) in the **${loc}**${diam}. Review the Grad-CAM heatmap overlay for focal localization.`
+  // 4. General study findings & report summary
+  if (/(this|my|result|finding|diagnosis|report|show|summary|study|mean|wrong|disease|where|location)/.test(t)) {
+    const cleanImp = (ctx.impression || '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim()
+    const base = (label.includes('Normal') || label.includes('No Acute') || label.includes('Negative'))
+      ? `**Study Finding (${modality})**: Primary assessment is **${label}** (${conf} confidence). No acute focal lesions or consolidations were detected.`
+      : `**Study Finding (${modality})**: Primary finding is **${label}** (${conf} confidence) in the **${loc}**${diam}. Review the Grad-CAM heatmap overlay for focal localization.`
+    return cleanImp ? `${base}\n\n**Report Impression**: ${cleanImp}` : base
   }
 
   return null

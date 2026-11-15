@@ -4,31 +4,25 @@ export default {
   theme: {
     extend: {
       fontFamily: {
-        sans: ['"Plus Jakarta Sans"', 'system-ui', 'sans-serif'],
-        display: ['"Plus Jakarta Sans"', 'system-ui', 'sans-serif'],
+        sans: ['-apple-system', 'BlinkMacSystemFont', '"SF Pro Text"', '"Helvetica Neue"', 'sans-serif'],
+        display: ['-apple-system', 'BlinkMacSystemFont', '"SF Pro Display"', '"Helvetica Neue"', 'sans-serif'],
       },
       colors: {
-        clinical: {
-          50: '#ecfeff',
-          100: '#cffafe',
-          200: '#a5f3fc',
-          300: '#67e8f9',
-          400: '#22d3ee',
-          500: '#06b6d4',
-          600: '#0891b2',
-          700: '#0e7490',
-          900: '#164e63',
+        sk: {
+          primary: 'rgb(255, 255, 255)',
+          secondary: 'rgb(250, 250, 252)',
+          tertiary: 'rgb(245, 245, 247)',
+          quaternary: 'rgb(232, 232, 237)',
+          ink: 'rgb(29, 29, 31)',
+          muted: 'rgb(110, 110, 115)',
+          subtle: 'rgb(134, 134, 139)',
+          blue: 'rgb(0, 113, 227)',
+          link: 'rgb(0, 102, 204)',
+          green: 'rgb(3, 161, 14)',
+          red: 'rgb(227, 0, 0)',
+          orange: 'rgb(245, 99, 0)',
+          yellow: 'rgb(255, 224, 69)',
         },
-        accent: {
-          violet: '#8b5cf6',
-          pink: '#ec4899',
-          cyan: '#22d3ee',
-        },
-      },
-      boxShadow: {
-        glass: '0 4px 16px rgba(0, 0, 0, 0.1)',
-        glow: '0 0 20px rgba(34, 211, 238, 0.2)',
-        'glow-violet': '0 0 20px rgba(139, 92, 246, 0.2)',
       },
     },
   },

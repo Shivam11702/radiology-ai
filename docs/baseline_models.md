@@ -1,7 +1,7 @@
 # Baseline Models — Integration Reference
 
 > **RESEARCH BASELINES. NOT CLINICALLY VALIDATED.**
-> These models are DenseNet121 classifiers trained on single public datasets as part of a 7th-semester minor project.
+> These models are torchvision classifiers (DenseNet121 default, plus optional ResNet50, EfficientNet-B0, and ConvNeXt-Tiny backbones via `CLASSIFIER_REGISTRY`) trained on single public datasets as part of a final-year capstone project.
 > They are disabled by default and must be explicitly enabled only for demonstration purposes.
 
 ---

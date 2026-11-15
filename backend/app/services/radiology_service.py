@@ -96,7 +96,12 @@ def save_upload(file: UploadFile, patient_id: int, db: Session, user: User | Non
     return UploadResponse(study_id=study.id, patient_id=patient_id, message="Upload successful")
 
 
-def analyze_study(db: Session, study_id: int, user: User | None = None) -> AnalyzeResponse:
+def analyze_study(
+    db: Session,
+    study_id: int,
+    user: User | None = None,
+    classifier_id: str | None = None,
+) -> AnalyzeResponse:
     study = db.query(Study).filter(Study.id == study_id).first()
     if not study:
         raise ValueError("Study not found")
@@ -112,6 +117,7 @@ def analyze_study(db: Session, study_id: int, user: User | None = None) -> Analy
             "patient_gender": study.patient.gender if study.patient else None,
             "study_date": study.created_at,
         },
+        classifier_id=classifier_id,
     )
 
     prediction = Prediction(
@@ -130,6 +136,7 @@ def analyze_study(db: Session, study_id: int, user: User | None = None) -> Analy
             "calibrated": result.get("calibrated"),
             "in_review_band": result.get("in_review_band"),
             "status": result.get("status"),
+            "classifier_id": result.get("classifier_id"),
             "all_scores": result.get("all_scores"),
             "disclaimer": result.get("disclaimer"),
             "model_metrics": result.get("model_metrics"),
@@ -375,6 +382,7 @@ def _prediction_to_response(prediction: Prediction) -> PredictionResponse:
         calibrated=meta.get("calibrated"),
         in_review_band=meta.get("in_review_band"),
         status=meta.get("status"),
+        classifier_id=meta.get("classifier_id"),
         all_scores=meta.get("all_scores"),
         disclaimer=meta.get("disclaimer"),
         model_metrics=meta.get("model_metrics"),

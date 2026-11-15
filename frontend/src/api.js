@@ -35,7 +35,10 @@ export const studies = {
     form.append('modality', modality)
     return api.post('/upload', form)
   },
-  predict: (studyId) => api.post(`/predict/${studyId}`),
+  predict: (studyId, classifierId = null) =>
+    api.post(`/predict/${studyId}`, null, {
+      params: classifierId ? { classifier_id: classifierId } : undefined,
+    }),
   predictAsync: (studyId) => api.post(`/predict/${studyId}/async`),
   gradcam: (studyId) => api.post(`/gradcam/${studyId}`),
   report: (studyId) => api.post(`/report/${studyId}`),
@@ -46,6 +49,7 @@ export const studies = {
 export const dashboard = {
   history: () => api.get('/history'),
   metrics: () => api.get('/metrics'),
+  modalities: () => api.get('/modalities'),
   demoSamples: () => api.get('/demo/samples'),
   auditLogs: () => api.get('/audit-logs'),
 }

@@ -1,6 +1,6 @@
 # Deploy Radiology AI
 
-## Option A — Local (Docker, fastest for demo day)
+## Option A — Local (Docker, fastest for capstone demo)
 
 ```powershell
 cd radiology-ai
@@ -15,7 +15,7 @@ Requires Docker Desktop running.
 
 ---
 
-## Option B — Cloud (public URL for judges)
+## Option B — Cloud (public URL for capstone review)
 
 ### 1. Backend on Render
 

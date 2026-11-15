@@ -162,9 +162,14 @@ async def upload_scan(
 
 
 @router.post("/predict/{study_id}", response_model=AnalyzeResponse)
-def predict(study_id: int, db: Session = Depends(get_db), user: User = Depends(_require_user)):
+def predict(
+    study_id: int,
+    classifier_id: str | None = None,
+    db: Session = Depends(get_db),
+    user: User = Depends(_require_user),
+):
     try:
-        return radiology_service.analyze_study(db, study_id, user)
+        return radiology_service.analyze_study(db, study_id, user, classifier_id=classifier_id)
     except Exception as e:
         logger.exception("Inference failed for study %s: %s", study_id, e)
         err_msg = str(e)
@@ -380,9 +385,15 @@ def list_modalities():
     if str(ai_dir) not in sys.path:
         sys.path.insert(0, str(ai_dir))
     from modalities import MODALITY_MODELS
+    from dl_models import get_classifiers_for_modality
+    classifiers = {
+        mod: get_classifiers_for_modality(mod)
+        for mod in MODALITY_MODELS
+    }
     return {
         "mvp": "XR",
         "supported": MODALITY_MODELS,
+        "classifiers": classifiers,
         "note": "X-ray is production MVP (DenseNet121). CT, MRI, and Ultrasound are research baselines (not clinically validated), disabled by default unless ENABLE_BASELINE_MODELS=1.",
     }
 

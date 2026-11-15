@@ -36,11 +36,11 @@
 - [x] Post-hoc temperature scaling and Brier score calibration
 - [x] Dynamic injection of benchmark accuracy, CIs, and AUCs into baseline reports
 - [x] Interactive Multimodal Clinical Chat Assistant powered by Google Gemini API
-- [x] Comprehensive automated test suite (19 of 19 tests passing via `pytest`)
+- [x] Comprehensive automated test suite (30 of 30 tests passing via `pytest`)
 
 ## Phase 6 — PACS & Future Extensions
 - [x] Native DICOM parsing with anatomical windowing (Hounsfield units)
-- [x] Orthanc PACS Docker Compose integration profile
+- [ ] Orthanc PACS UI integration (deferred; optional Docker profile & backend DICOMweb services exist)
 - [ ] Interactive Cornerstone.js / OHIF viewer integration
 - [ ] Bi-directional HL7 / FHIR messaging adapter
 - [ ] Celery + Redis distributed task queue for high-volume hospital batch processing

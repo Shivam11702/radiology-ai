@@ -1,4 +1,4 @@
-# Judge Q&A Cheat Sheet — Clinical & Technical Defense
+# Capstone Viva & Panel Q&A — Clinical & Technical Defense
 
 ---
 
@@ -57,4 +57,4 @@
 - **30 min → 5 sec**: Turnaround reduction for initial triage and preliminary report drafting.
 - **18**: Thoracic pathology classes evaluated in the Chest X-Ray pipeline.
 - **4 Modalities**: Chest X-Ray, Brain MRI, Chest CT, Breast Ultrasound.
-- **19 of 19**: Test cases passing (100%) in `pytest` test suite.
+- **27 of 27**: Test cases passing (100%) in `pytest` test suite (including classifier registry and multi-backbone checks).

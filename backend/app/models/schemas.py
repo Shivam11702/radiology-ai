@@ -76,6 +76,7 @@ class PredictionResponse(BaseModel):
     calibrated: Optional[bool] = None
     in_review_band: Optional[bool] = None
     status: Optional[str] = None
+    classifier_id: Optional[str] = None
     all_scores: Optional[dict[str, float]] = None
     disclaimer: Optional[str] = None
     model_metrics: Optional[dict] = None

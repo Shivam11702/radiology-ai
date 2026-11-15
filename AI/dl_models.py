@@ -387,10 +387,151 @@ def get_xr_standalone_model() -> XRChestNet:
 
 
 # ---------------------------------------------------------------------------
-# Baseline DenseNet121 Models (CT, MRI, US)
+# Unified Classifier Registry & Multi-Backbone Loader (XR, CT, MRI, US)
 # ---------------------------------------------------------------------------
 
 _BASELINE_CACHE: dict[str, tuple[nn.Module, list[str], float, dict[str, Any]]] = {}
+
+
+def build_classifier_model(backbone: str, num_classes: int) -> nn.Module:
+    """Construct a torchvision classification backbone with a custom linear head."""
+    key = backbone.lower()
+    if key == "densenet121":
+        model = models.densenet121(weights=None)
+        model.classifier = nn.Linear(model.classifier.in_features, num_classes)
+        return model
+    if key == "resnet50":
+        model = models.resnet50(weights=None)
+        model.fc = nn.Linear(model.fc.in_features, num_classes)
+        return model
+    if key == "efficientnet_b0":
+        model = models.efficientnet_b0(weights=None)
+        in_features = model.classifier[1].in_features
+        model.classifier[1] = nn.Linear(in_features, num_classes)
+        return model
+    if key == "convnext_tiny":
+        model = models.convnext_tiny(weights=None)
+        in_features = model.classifier[2].in_features
+        model.classifier[2] = nn.Linear(in_features, num_classes)
+        return model
+    raise ValueError(
+        f"Unsupported classifier backbone: {backbone}. "
+        "Supported: densenet121, resnet50, efficientnet_b0, convnext_tiny."
+    )
+
+
+BACKBONE_BUILDERS = ("densenet121", "resnet50", "efficientnet_b0", "convnext_tiny")
+
+
+def _make_torchvision_entry(modality: str, backbone: str, pad_square: bool, is_default: bool = False) -> dict[str, Any]:
+    cid = f"{modality}_{backbone}"
+    label_map = {
+        "densenet121": "DenseNet-121",
+        "resnet50": "ResNet-50",
+        "efficientnet_b0": "EfficientNet-B0",
+        "convnext_tiny": "ConvNeXt-Tiny",
+    }
+    return {
+        "id": cid,
+        "modality": modality,
+        "backbone": backbone,
+        "display_name": label_map[backbone],
+        "weights_file": f"{cid}.pt",
+        "metrics_file": f"metrics/{cid}_metrics.json" if not is_default or modality == "xr" else f"metrics/{modality}_metrics.json",
+        "pad_square": pad_square,
+        "input_channels": 3,
+        "task_type": "multiclass",
+        "is_default": is_default,
+    }
+
+
+CLASSIFIER_REGISTRY: dict[str, list[dict[str, Any]]] = {
+    "xr": [
+        {
+            "id": "chexnet_densenet121",
+            "modality": "xr",
+            "backbone": "xrv_densenet121",
+            "display_name": "CheXNet DenseNet-121 (18 Pathologies)",
+            "weights_file": None,
+            "metrics_file": None,
+            "pad_square": False,
+            "input_channels": 1,
+            "task_type": "multilabel",
+            "is_default": True,
+        },
+        _make_torchvision_entry("xr", "densenet121", pad_square=False, is_default=False),
+        _make_torchvision_entry("xr", "resnet50", pad_square=False, is_default=False),
+        _make_torchvision_entry("xr", "efficientnet_b0", pad_square=False, is_default=False),
+        _make_torchvision_entry("xr", "convnext_tiny", pad_square=False, is_default=False),
+    ],
+    "ct": [
+        _make_torchvision_entry("ct", "densenet121", pad_square=True, is_default=True),
+        _make_torchvision_entry("ct", "resnet50", pad_square=True, is_default=False),
+        _make_torchvision_entry("ct", "efficientnet_b0", pad_square=True, is_default=False),
+        _make_torchvision_entry("ct", "convnext_tiny", pad_square=True, is_default=False),
+    ],
+    "mri": [
+        _make_torchvision_entry("mri", "densenet121", pad_square=False, is_default=True),
+        _make_torchvision_entry("mri", "resnet50", pad_square=False, is_default=False),
+        _make_torchvision_entry("mri", "efficientnet_b0", pad_square=False, is_default=False),
+        _make_torchvision_entry("mri", "convnext_tiny", pad_square=False, is_default=False),
+    ],
+    "us": [
+        _make_torchvision_entry("us", "densenet121", pad_square=True, is_default=True),
+        _make_torchvision_entry("us", "resnet50", pad_square=True, is_default=False),
+        _make_torchvision_entry("us", "efficientnet_b0", pad_square=True, is_default=False),
+        _make_torchvision_entry("us", "convnext_tiny", pad_square=True, is_default=False),
+    ],
+}
+
+
+def _normalize_modality_key(name: str) -> str:
+    key = (name or "xr").strip().lower()
+    if key in {"mr", "mri"}:
+        return "mri"
+    if key in {"us", "ultrasound"}:
+        return "us"
+    if key in {"ct"}:
+        return "ct"
+    if key in {"xr", "xray", "x-ray", "cr", "dx", "cxr"}:
+        return "xr"
+    raise ValueError(f"Unknown modality: {name}. Must be one of xr, ct, mri, us.")
+
+
+def get_classifier_spec(modality: str, classifier_id: str | None = None) -> dict[str, Any]:
+    """Return registry entry for (modality, classifier_id) or the modality's default."""
+    mod_key = _normalize_modality_key(modality)
+    entries = CLASSIFIER_REGISTRY[mod_key]
+    if not classifier_id:
+        return next(e for e in entries if e["is_default"])
+    cid = classifier_id.strip().lower()
+    for entry in entries:
+        if entry["id"] == cid or entry["backbone"] == cid:
+            return entry
+    raise ValueError(f"Unknown classifier '{classifier_id}' for modality '{mod_key}'.")
+
+
+def get_classifiers_for_modality(modality: str) -> list[dict[str, Any]]:
+    """List registered classifiers for a modality with local weight availability status."""
+    mod_key = _normalize_modality_key(modality)
+    base_weights_dir = Path(__file__).resolve().parent.parent / "weights"
+    out = []
+    for entry in CLASSIFIER_REGISTRY[mod_key]:
+        if entry["weights_file"] is None:
+            available = True
+        else:
+            w_exists = (base_weights_dir / entry["weights_file"]).exists()
+            m_exists = (base_weights_dir / entry["metrics_file"]).exists()
+            available = w_exists and m_exists
+        out.append({
+            "id": entry["id"],
+            "display_name": entry["display_name"],
+            "backbone": entry["backbone"],
+            "task_type": entry["task_type"],
+            "is_default": entry["is_default"],
+            "available": available,
+        })
+    return out
 
 
 def normalize_meta(name: str, meta: dict[str, Any]) -> dict[str, Any]:
@@ -464,44 +605,45 @@ def normalize_meta(name: str, meta: dict[str, Any]) -> dict[str, Any]:
     }
 
 
-def load_baseline(name: str) -> tuple[nn.Module, list[str], float, dict[str, Any]]:
-    """Load DenseNet121 baseline classifier for 'mri', 'us', or 'ct'.
+def load_classifier(name: str, classifier_id: str | None = None) -> tuple[nn.Module, list[str], float, dict[str, Any]]:
+    """Load a registered torchvision classifier for 'xr', 'mri', 'us', or 'ct'.
 
     Returns (model, classes, temperature, raw_meta).
-    Raises RuntimeError("<Modality> model unavailable") if:
-      - ENABLE_BASELINE_MODELS != "1"
-      - weights or metrics file is missing
-    Raises RuntimeError with details if state_dict keys do not match.
     """
-    key = name.lower()
-    valid_names = {"mri": "MRI", "us": "Ultrasound", "ct": "CT"}
-    if key not in valid_names:
-        raise ValueError(f"Unknown baseline model name: {name}. Must be one of {list(valid_names.keys())}")
+    key = _normalize_modality_key(name)
+    label_map = {"mri": "MRI", "us": "Ultrasound", "ct": "CT", "xr": "XR"}
+    modality_label = label_map[key]
 
-    modality_label = valid_names[key]
-
-    if os.getenv("ENABLE_BASELINE_MODELS") != "1":
+    if key in {"mri", "us", "ct"} and os.getenv("ENABLE_BASELINE_MODELS") != "1":
         raise RuntimeError(
             f"{modality_label} model unavailable: "
             "disabled: set ENABLE_BASELINE_MODELS=1 and restart the backend"
         )
 
-    if key in _BASELINE_CACHE:
+    spec = get_classifier_spec(key, classifier_id)
+    if spec["weights_file"] is None:
+        raise ValueError(f"Classifier '{spec['id']}' uses TorchXRayVision loader, not load_classifier().")
+
+    cache_key = f"{key}:{spec['id']}"
+    if cache_key in _BASELINE_CACHE:
+        return _BASELINE_CACHE[cache_key]
+    # Also support legacy cache lookup for default baseline keys (e.g. 'mri', 'us', 'ct')
+    if spec["is_default"] and key in _BASELINE_CACHE:
         return _BASELINE_CACHE[key]
 
     base_weights_dir = Path(__file__).resolve().parent.parent / "weights"
-    weights_path = base_weights_dir / f"{key}_densenet121.pt"
-    metrics_path = base_weights_dir / "metrics" / f"{key}_metrics.json"
+    weights_path = base_weights_dir / spec["weights_file"]
+    metrics_path = base_weights_dir / spec["metrics_file"]
 
     if not weights_path.exists():
         raise RuntimeError(
             f"{modality_label} model unavailable: "
-            f"weights file missing: weights/{key}_densenet121.pt"
+            f"weights file missing: weights/{spec['weights_file']}"
         )
     if not metrics_path.exists():
         raise RuntimeError(
             f"{modality_label} model unavailable: "
-            f"metrics file missing: weights/metrics/{key}_metrics.json"
+            f"metrics file missing: weights/{spec['metrics_file']}"
         )
 
     try:
@@ -509,8 +651,8 @@ def load_baseline(name: str) -> tuple[nn.Module, list[str], float, dict[str, Any
             raw_meta = json.load(f)
     except Exception as exc:
         _logger.error(
-            "Failed to read metrics for %s baseline model:\n%s",
-            key, traceback.format_exc(),
+            "Failed to read metrics for %s classifier (%s):\n%s",
+            key, spec["id"], traceback.format_exc(),
         )
         raise RuntimeError(
             f"{modality_label} model unavailable: "
@@ -527,17 +669,15 @@ def load_baseline(name: str) -> tuple[nn.Module, list[str], float, dict[str, Any
         temperature = 1.0
 
     try:
-        model = models.densenet121(weights=None)
-        in_features = model.classifier.in_features
-        model.classifier = nn.Linear(in_features, len(classes))
+        model = build_classifier_model(spec["backbone"], len(classes))
         state_dict = torch.load(weights_path, map_location="cpu")
         model.load_state_dict(state_dict, strict=True)
         model.eval()
     except RuntimeError as re:
         if any(phrase in str(re) for phrase in ["Missing key(s)", "Unexpected key(s)", "size mismatch"]):
             _logger.error(
-                "State-dict mismatch loading %s baseline model:\n%s",
-                key, traceback.format_exc(),
+                "State-dict mismatch loading %s classifier (%s):\n%s",
+                key, spec["id"], traceback.format_exc(),
             )
             raise RuntimeError(
                 f"{modality_label} model unavailable: "
@@ -546,13 +686,22 @@ def load_baseline(name: str) -> tuple[nn.Module, list[str], float, dict[str, Any
         raise
     except Exception as exc:
         _logger.error(
-            "Unexpected error loading %s baseline model:\n%s",
-            key, traceback.format_exc(),
+            "Unexpected error loading %s classifier (%s):\n%s",
+            key, spec["id"], traceback.format_exc(),
         )
         raise RuntimeError(
             f"{modality_label} model unavailable: "
             f"failed to load weights: {type(exc).__name__}"
         ) from exc
 
-    _BASELINE_CACHE[key] = (model, classes, temperature, raw_meta)
-    return _BASELINE_CACHE[key]
+    _BASELINE_CACHE[cache_key] = (model, classes, temperature, raw_meta)
+    if spec["is_default"] and key in {"mri", "us", "ct"}:
+        _BASELINE_CACHE[key] = _BASELINE_CACHE[cache_key]
+    return _BASELINE_CACHE[cache_key]
+
+
+def load_baseline(name: str, classifier_id: str | None = None) -> tuple[nn.Module, list[str], float, dict[str, Any]]:
+    """Backward-compatible alias for load_classifier()."""
+    if name.lower() not in {"mri", "us", "ct"}:
+        raise ValueError(f"Unknown baseline model name: {name}. Must be one of ['mri', 'us', 'ct']")
+    return load_classifier(name, classifier_id=classifier_id)

@@ -19,6 +19,8 @@ SUPPORTED_DIAGNOSES = [
     "Pleural Thickening",
     "Lung Lesion",
     "Rib Fracture",
+    "Diaphragmatic Hernia",
+    "Cardiomediastinal Enlargement",
     "Normal",
     # Modality specific (CT, MRI, Ultrasound)
     "Lung Nodule",
@@ -28,6 +30,17 @@ SUPPORTED_DIAGNOSES = [
     "Suspicious Breast Lesion",
     "Probably Benign Lesion",
     "Negative Ultrasound",
+    # Baseline classifier labels (CT, MRI, Ultrasound)
+    "adenocarcinoma",
+    "large_cell",
+    "squamous",
+    "normal",
+    "glioma",
+    "meningioma",
+    "notumor",
+    "pituitary",
+    "benign",
+    "malignant",
 ]
 
 DETECTION_THRESHOLD = 0.25  # Show as "possible"
@@ -52,15 +65,27 @@ CONDITION_INFO = {
     "Pleural Thickening": {"category": "Pleural", "urgency": "low", "icon": "🛡️"},
     "Lung Lesion": {"category": "Oncology", "urgency": "high", "icon": "🎯"},
     "Rib Fracture": {"category": "Musculoskeletal", "urgency": "high", "icon": "🦴"},
+    "Diaphragmatic Hernia": {"category": "Thoracic", "urgency": "medium", "icon": "🩺"},
+    "Cardiomediastinal Enlargement": {"category": "Cardiovascular", "urgency": "medium", "icon": "❤️"},
     "Normal": {"category": "Normal", "urgency": "none", "icon": "✅"},
     # CT
     "Lung Nodule": {"category": "Oncology", "urgency": "high", "icon": "🔴"},
     "No Acute CT Finding": {"category": "Normal", "urgency": "none", "icon": "✅"},
+    "adenocarcinoma": {"category": "Chest CT Oncology", "urgency": "high", "icon": "🔬"},
+    "large_cell": {"category": "Chest CT Oncology", "urgency": "high", "icon": "🔬"},
+    "squamous": {"category": "Chest CT Oncology", "urgency": "high", "icon": "🔬"},
+    "normal": {"category": "Normal", "urgency": "none", "icon": "✅"},
     # MRI
     "Brain Tumor": {"category": "Neuro-Oncology", "urgency": "critical", "icon": "🧠"},
     "No Acute Intracranial Finding": {"category": "Normal", "urgency": "none", "icon": "✅"},
+    "glioma": {"category": "Neuro-Oncology", "urgency": "critical", "icon": "🧠"},
+    "meningioma": {"category": "Neuro-Oncology", "urgency": "high", "icon": "🧠"},
+    "pituitary": {"category": "Neuro-Oncology", "urgency": "high", "icon": "🧠"},
+    "notumor": {"category": "Normal", "urgency": "none", "icon": "✅"},
     # Ultrasound
     "Suspicious Breast Lesion": {"category": "Breast Imaging", "urgency": "high", "icon": "⚡"},
     "Probably Benign Lesion": {"category": "Breast Imaging", "urgency": "medium", "icon": "🔍"},
     "Negative Ultrasound": {"category": "Normal", "urgency": "none", "icon": "✅"},
+    "benign": {"category": "Breast Imaging", "urgency": "low", "icon": "🔍"},
+    "malignant": {"category": "Breast Imaging", "urgency": "critical", "icon": "⚡"},
 }

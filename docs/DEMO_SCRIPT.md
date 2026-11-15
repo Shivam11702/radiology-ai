@@ -1,6 +1,6 @@
 # PRESENTATION & DEMO SCRIPT — Multi-Modal Radiology AI (5 Minutes)
 
-Use this script during live demonstrations, faculty reviews, or hackathon presentations.
+Use this script during live demonstrations and final-year capstone faculty reviews.
 
 ---
 
@@ -85,7 +85,7 @@ Use this script during live demonstrations, faculty reviews, or hackathon presen
 
 ---
 
-## JUDGE Q&A — QUICK REFERENCE
+## FACULTY & PANEL Q&A — QUICK REFERENCE
 
 **Q: How accurate is your model?**
 > "Our production X-ray model achieves an AUC of 0.940 for Lung Opacity. Our Brain MRI baseline achieves 89.4% hold-out accuracy with 95% bootstrap confidence intervals [87.9% – 90.9%] and 0.975 Macro AUC. We also provide temperature scaling and Brier score calibration."

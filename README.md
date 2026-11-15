@@ -8,11 +8,11 @@ An advanced clinical decision support platform combining deep learning computer 
 
 ## Key Features
 
-- **Multi-Modal Imaging Support**:
-  - **Chest X-Ray (XR — Production MVP)**: 18-pathology thoracic classification via DenseNet121 (TorchXRayVision) with calibrated operating thresholds and airspace disease detection (Pneumonia, Effusion, Pneumothorax, Consolidation, etc.).
-  - **Chest CT (Research Baseline)**: Histological subtype classification (Adenocarcinoma, Large Cell, Normal, Squamous) trained on public CT benchmarks.
-  - **Brain MRI (MR — Research Baseline)**: Neuro-oncology lesion classification (Glioma, Meningioma, Pituitary tumor, No tumor).
-  - **Breast Ultrasound (US — Research Baseline)**: Acoustic morphology and lesion classification (Benign, Malignant, Normal).
+- **Multi-Modal Imaging & Classifier Registry**:
+  - **Chest X-Ray (XR — Production MVP)**: 18-pathology thoracic classification via DenseNet121 (TorchXRayVision) with full `all_scores` breakdown, calibrated operating thresholds, and airspace disease detection (Pneumonia, Effusion, Pneumothorax, Consolidation, etc.), plus optional torchvision XR classifiers (`densenet121`, `resnet50`, `efficientnet_b0`, `convnext_tiny`).
+  - **Chest CT (Research Baseline)**: Histological subtype classification (Adenocarcinoma, Large Cell, Normal, Squamous) with selectable torchvision backbones.
+  - **Brain MRI (MR — Research Baseline)**: Neuro-oncology lesion classification (Glioma, Meningioma, Pituitary tumor, No tumor) with selectable torchvision backbones.
+  - **Breast Ultrasound (US — Research Baseline)**: Acoustic morphology and lesion classification (Benign, Malignant, Normal) with selectable torchvision backbones.
 - **Grad-CAM Visual Explainability**: High-resolution heatmap overlays highlighting anatomic areas of interest with bilateral lung / region analysis.
 - **Automated Structured Reports**: Dynamic clinical findings and impressions with integrated hold-out benchmark metrics, confidence intervals, and instant PDF export.
 - **Multimodal Clinical Chat Assistant**: Real-time AI consultation powered by Google Gemini for differential diagnosis explanation, radiographic feature discussion, and clinical guidelines lookup.
@@ -73,11 +73,13 @@ GEMINI_MODEL=gemini-1.5-flash
 
 ### 2. Model Weights & Baseline Setup
 
-The production Chest X-Ray weights reside in `weights/`. To initialize or generate the DenseNet121 checkpoints for CT, MRI, and Ultrasound matching `weights/metrics/*.json`:
+The production Chest X-Ray weights reside in `weights/`. To initialize or generate the DenseNet121 checkpoints for CT, MRI, and Ultrasound matching `weights/metrics/*.json` (or `--all` for all registered backbones across XR/CT/MRI/US):
 
 ```bash
 # Windows
 backend\venv\Scripts\python.exe scripts\setup_baseline_weights.py
+# Or generate all registered backbones (DenseNet121, ResNet50, EfficientNet-B0, ConvNeXt-Tiny)
+backend\venv\Scripts\python.exe scripts\setup_baseline_weights.py --all
 
 # Linux / macOS
 python scripts/setup_baseline_weights.py
@@ -164,7 +166,7 @@ radiology-ai/
 │   ├── setup_baseline_weights.py      # Automated generator for baseline weights
 │   └── run_backend.bat                # Windows quick launcher
 ├── docs/                              # Project Architecture & Reference Guides
-└── tests/                             # Pytest test suite (19 test cases)
+└── tests/                             # Pytest test suite (27 test cases)
 ```
 
 ---
@@ -176,9 +178,9 @@ radiology-ai/
 | `POST` | `/api/v1/auth/login` | Authenticate user & return JWT token |
 | `POST` | `/api/v1/auth/register` | Register doctor or radiologist account |
 | `POST` | `/api/v1/upload` | Upload medical scan (PNG, JPG, DICOM) |
-| `POST` | `/api/v1/predict/{study_id}` | Execute full analysis (inference + Grad-CAM + report) |
+| `POST` | `/api/v1/predict/{study_id}` | Execute full analysis (optional `?classifier_id=...`) |
 | `GET` | `/api/v1/report/{study_id}/pdf` | Download compiled clinical PDF report |
-| `GET` | `/api/v1/modalities` | Modality catalog, capabilities & benchmark stats |
+| `GET` | `/api/v1/modalities` | Modality catalog, registered classifiers & benchmark stats |
 | `GET` | `/api/v1/baseline/status` | Research baseline availability & weight check |
 | `GET` | `/api/v1/demo/samples` | List preloaded clinical demo scans |
 | `GET` | `/api/v1/demo/samples/{filename}` | Download demo sample image |
@@ -209,8 +211,9 @@ Run the test suite via `pytest`:
 ```bash
 backend\venv\Scripts\python.exe -m pytest tests -v
 ```
-Passing **19 of 19 tests (100%)** covering:
-- Baseline status and flag endpoints
+Passing **27 of 27 tests (100%)** covering:
+- Unified classifier registry (`CLASSIFIER_REGISTRY`) and multi-backbone forward passes (`densenet121`, `resnet50`, `efficientnet_b0`, `convnext_tiny`)
+- Baseline status, modalities, and flag endpoints
 - Preprocessing and aspect-ratio preserving square padding
 - Metadata normalization and temperature scaling
 - Fail-closed security contracts when weights or flags are absent

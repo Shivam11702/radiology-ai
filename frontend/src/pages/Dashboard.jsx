@@ -3,7 +3,6 @@ import { Link } from 'react-router-dom'
 import { Chart as ChartJS, ArcElement, Tooltip, Legend, CategoryScale, LinearScale, BarElement } from 'chart.js'
 import { Doughnut, Bar } from 'react-chartjs-2'
 import { dashboard } from '../api'
-import PacsPanel from '../components/PacsPanel'
 
 ChartJS.register(ArcElement, Tooltip, Legend, CategoryScale, LinearScale, BarElement)
 
@@ -17,28 +16,28 @@ const chartDefaults = {
 
 const METRIC_THEMES = {
   blue: {
-    bg: 'bg-blue-50/80 hover:bg-blue-50/95 border-blue-200/90 hover:border-blue-300 shadow-xs',
-    label: 'text-blue-700',
-    value: 'text-blue-950',
-    sub: 'text-blue-600',
+    bg: 'bg-sk-tertiary hover:bg-sk-secondary border-sk-quaternary',
+    label: 'text-sk-muted',
+    value: 'text-sk-ink',
+    sub: 'text-sk-blue',
   },
   green: {
-    bg: 'bg-emerald-50/80 hover:bg-emerald-50/95 border-emerald-200/90 hover:border-emerald-300 shadow-xs',
-    label: 'text-emerald-700',
-    value: 'text-emerald-950',
-    sub: 'text-emerald-600',
+    bg: 'bg-sk-tertiary hover:bg-sk-secondary border-sk-quaternary',
+    label: 'text-sk-muted',
+    value: 'text-sk-ink',
+    sub: 'text-sk-green',
   },
   orange: {
-    bg: 'bg-amber-50/80 hover:bg-amber-50/95 border-amber-200/90 hover:border-amber-300 shadow-xs',
-    label: 'text-amber-800',
-    value: 'text-amber-950',
-    sub: 'text-amber-700',
+    bg: 'bg-sk-tertiary hover:bg-sk-secondary border-sk-quaternary',
+    label: 'text-sk-muted',
+    value: 'text-sk-ink',
+    sub: 'text-sk-orange',
   },
   pink: {
-    bg: 'bg-rose-50/80 hover:bg-rose-50/95 border-rose-200/90 hover:border-rose-300 shadow-xs',
-    label: 'text-rose-700',
-    value: 'text-rose-950',
-    sub: 'text-rose-600',
+    bg: 'bg-sk-tertiary hover:bg-sk-secondary border-sk-quaternary',
+    label: 'text-sk-muted',
+    value: 'text-sk-ink',
+    sub: 'text-sk-red',
   },
 }
 
@@ -157,18 +156,15 @@ export default function Dashboard() {
         </div>
       </div>
 
-      <PacsPanel />
-
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-5">
         {[
-          { title: 'X-Ray MVP', desc: 'DenseNet121 pneumonia + 12 chest findings with Grad-CAM', icon: '🫁', color: 'from-cyan-50 to-blue-50 border-cyan-100' },
-          { title: 'CT / MRI / US', desc: 'Multi-modality pipelines for nodules, tumors, BI-RADS', icon: '🧠', color: 'from-violet-50 to-purple-50 border-violet-100' },
-          { title: 'PACS + FHIR', desc: 'Orthanc, DICOMweb, HL7 FHIR integration', icon: '🏥', color: 'from-pink-50 to-rose-50 border-pink-100' },
+          { title: 'Chest X-Ray (MVP)', desc: 'DenseNet121 thoracic classification with Grad-CAM' },
+          { title: 'CT / MRI / Ultrasound', desc: 'Research baselines for lung, brain, and breast imaging' },
+          { title: 'Structured Reporting', desc: 'Automated clinical findings, impression, and PDF export' },
         ].map((f) => (
-          <div key={f.title} className={`card rounded-2xl p-6 text-center bg-gradient-to-br ${f.color}`}>
-            <div className="text-4xl mb-3 select-none">{f.icon}</div>
-            <h4 className="font-sans font-semibold text-slate-900 text-base">{f.title}</h4>
-            <p className="text-sm text-slate-600 mt-2">{f.desc}</p>
+          <div key={f.title} className="card p-6 text-center">
+            <h4 className="font-display font-semibold text-sk-ink text-base">{f.title}</h4>
+            <p className="text-sm text-sk-muted mt-2">{f.desc}</p>
           </div>
         ))}
       </div>

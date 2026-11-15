@@ -124,21 +124,21 @@ export default function ChatAssistant({ studyContext = null }) {
 
       <div className="fixed bottom-6 right-6 z-[100] flex flex-col items-end gap-3 pointer-events-none">
         {open && (
-          <div className="pointer-events-auto w-[min(100vw-2rem,380px)] h-[min(70vh,520px)] flex flex-col rounded-2xl border border-slate-200 bg-white shadow-2xl shadow-slate-300/50 overflow-hidden">
-            <div className="flex items-center justify-between px-4 py-3 border-b border-slate-100 bg-gradient-to-r from-cyan-50 to-violet-50">
+          <div className="pointer-events-auto w-[min(100vw-2rem,380px)] h-[min(70vh,520px)] flex flex-col rounded-2xl border border-sk-quaternary bg-sk-primary overflow-hidden">
+            <div className="flex items-center justify-between px-4 py-3 border-b border-sk-quaternary bg-sk-secondary">
               <div className="flex items-center gap-2.5">
-                <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-cyan-500 to-violet-500 flex items-center justify-center text-white text-sm shadow-md">
-                  AI
+                <div className="w-8 h-8 rounded-lg bg-sk-ink flex items-center justify-center text-white text-xs font-medium">
+                  CDS
                 </div>
                 <div>
-                  <p className="text-sm font-semibold text-slate-900">Radiology Assistant</p>
-                  <p className="text-[10px] text-emerald-600 font-medium">● Online</p>
+                  <p className="text-sm font-semibold text-sk-ink">Study Assistant</p>
+                  <p className="text-[11px] text-sk-green font-medium">● Online</p>
                 </div>
               </div>
               <button
                 type="button"
                 onClick={() => setOpen(false)}
-                className="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition-colors"
+                className="p-1.5 rounded-lg text-sk-muted hover:text-sk-ink hover:bg-sk-tertiary transition-colors"
                 aria-label="Close chat"
               >
                 <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -147,14 +147,14 @@ export default function ChatAssistant({ studyContext = null }) {
               </button>
             </div>
 
-            <div className="flex-1 overflow-y-auto p-4 space-y-3 bg-slate-50">
+            <div className="flex-1 overflow-y-auto p-4 space-y-3 bg-sk-secondary">
               {messages.map((msg, i) => (
                 <div key={i} className={`flex ${msg.role === 'user' ? 'justify-end' : 'justify-start'}`}>
                   <div
                     className={`max-w-[90%] rounded-2xl px-3.5 py-2.5 text-sm leading-relaxed break-words ${
                       msg.role === 'user'
-                        ? 'bg-gradient-to-br from-cyan-600 to-violet-600 text-white rounded-br-md whitespace-pre-wrap'
-                        : 'bg-white border border-slate-200 text-slate-800 rounded-bl-md shadow-sm'
+                        ? 'bg-sk-blue text-white rounded-br-md whitespace-pre-wrap'
+                        : 'bg-sk-primary border border-sk-quaternary text-sk-ink rounded-bl-md'
                     }`}
                   >
                     {msg.role === 'user' ? (
@@ -169,11 +169,11 @@ export default function ChatAssistant({ studyContext = null }) {
               ))}
               {loading && (
                 <div className="flex justify-start">
-                  <div className="bg-white border border-slate-200 rounded-2xl rounded-bl-md px-4 py-3 shadow-sm">
+                  <div className="bg-sk-primary border border-sk-quaternary rounded-2xl rounded-bl-md px-4 py-3">
                     <div className="flex items-center gap-1.5 py-0.5">
-                      <span className="w-2 h-2 rounded-full bg-cyan-600 opacity-90" />
-                      <span className="w-2 h-2 rounded-full bg-cyan-600 opacity-60" />
-                      <span className="w-2 h-2 rounded-full bg-cyan-600 opacity-30" />
+                      <span className="w-2 h-2 rounded-full bg-sk-blue opacity-90" />
+                      <span className="w-2 h-2 rounded-full bg-sk-blue opacity-60" />
+                      <span className="w-2 h-2 rounded-full bg-sk-blue opacity-30" />
                     </div>
                   </div>
                 </div>
@@ -223,12 +223,12 @@ export default function ChatAssistant({ studyContext = null }) {
         <button
           type="button"
           onClick={() => setOpen((o) => !o)}
-          className={`pointer-events-auto flex items-center gap-2 rounded-full shadow-lg transition-colors ${
+          className={`pointer-events-auto flex items-center gap-2 rounded-full transition-colors ${
             open
-              ? 'bg-slate-800 text-white px-4 py-3'
-              : 'bg-gradient-to-r from-cyan-600 to-violet-600 text-white px-5 py-3 hover:opacity-95'
+              ? 'bg-sk-ink text-white px-4 py-2.5'
+              : 'bg-sk-blue text-white px-5 py-2.5 hover:opacity-90'
           }`}
-          aria-label={open ? 'Close assistant' : 'Open AI assistant'}
+          aria-label={open ? 'Close assistant' : 'Open assistant'}
         >
           {open ? (
             <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">

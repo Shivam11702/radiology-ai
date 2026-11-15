@@ -45,14 +45,14 @@ export default function Login({ onLogin }) {
       <div className="w-full max-w-5xl grid grid-cols-1 lg:grid-cols-2 gap-10 items-center relative z-10">
         <div className="space-y-6 hidden lg:block">
           <div>
-            <h1 className="text-5xl font-display font-bold text-slate-900 leading-tight">
+            <h1 className="font-display text-5xl font-semibold tracking-tight text-sk-ink leading-tight">
               Radiology
-              <span className="block bg-gradient-to-r from-cyan-600 via-sky-600 to-indigo-600 bg-clip-text text-transparent">
-                AI Assistant
+              <span className="block text-sk-muted font-normal">
+                Clinical Review
               </span>
             </h1>
-            <p className="text-slate-600 text-lg mt-4 max-w-md leading-relaxed">
-              Explainable multi-modality clinical decision support with transparent AI insights.
+            <p className="text-sk-muted text-lg mt-4 max-w-md leading-relaxed">
+              Multi-modality imaging review, pathology classification, and structured reporting.
             </p>
           </div>
 
@@ -60,7 +60,7 @@ export default function Login({ onLogin }) {
             {FEATURES.map((f) => (
               <span
                 key={f}
-                className="px-3 py-1.5 rounded-xl text-sm text-slate-700 border border-slate-200 bg-white shadow-xs"
+                className="px-3 py-1.5 rounded-full text-xs text-sk-ink border border-sk-quaternary bg-sk-tertiary"
               >
                 {f}
               </span>
@@ -68,7 +68,7 @@ export default function Login({ onLogin }) {
           </div>
         </div>
 
-        <div className="card card-glow">
+        <div className="card">
           <div className="mb-6">
             <h2 className="text-2xl font-display font-bold text-slate-900">Welcome back</h2>
             <p className="text-slate-500 text-sm mt-1">Sign in to your clinical workspace</p>

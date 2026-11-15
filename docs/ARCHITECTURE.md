@@ -25,11 +25,11 @@ flowchart TD
     subgraph Inference["AI & Explainability Engine"]
         Router["Modality Router (modality_router.py)"]
         
-        subgraph Models["Model Zoo"]
-            XR["Chest X-Ray (Production MVP)<br/>DenseNet121 (TorchXRayVision)<br/>18 Pathologies + Airspace Calibration"]
-            CT["Chest CT (Research Baseline)<br/>DenseNet121 + Temperature Scaling"]
-            MRI["Brain MRI (Research Baseline)<br/>DenseNet121 + Temperature Scaling"]
-            US["Breast Ultrasound (Research Baseline)<br/>DenseNet121 + Square Padding"]
+        subgraph Models["Classifier Registry (CLASSIFIER_REGISTRY)"]
+            XR["Chest X-Ray (Production MVP)<br/>CheXNet DenseNet121 (18 Pathologies + all_scores)<br/>+ Optional DenseNet121 / ResNet50 / EfficientNet-B0 / ConvNeXt-Tiny"]
+            CT["Chest CT (Research Baseline)<br/>DenseNet121 / ResNet50 / EfficientNet-B0 / ConvNeXt-Tiny"]
+            MRI["Brain MRI (Research Baseline)<br/>DenseNet121 / ResNet50 / EfficientNet-B0 / ConvNeXt-Tiny"]
+            US["Breast Ultrasound (Research Baseline)<br/>DenseNet121 / ResNet50 / EfficientNet-B0 / ConvNeXt-Tiny"]
         end
 
         GradCAM["Explainability: Captum LayerGradCam"]
@@ -63,15 +63,15 @@ flowchart TD
 
 ## 2. Multi-Modal Pipeline Execution Flow
 
-When a clinician requests analysis (`POST /api/v1/predict/{study_id}`):
+When a clinician requests analysis (`POST /api/v1/predict/{study_id}?classifier_id=...`):
 
 1. **Scan Retrieval & Validation**:
    - The file is retrieved from disk. DICOM files are parsed with `pydicom`, normalized, windowed, and converted to high-fidelity visual representations.
-2. **Modality Routing**:
-   - Based on user selection, study metadata, or DICOM modality headers, the request is dispatched via `AI/modality_router.py`.
+2. **Modality & Classifier Routing**:
+   - Based on user selection, study metadata, or DICOM modality headers, the request is dispatched via `AI/modality_router.py` with an optional `classifier_id` resolved through `CLASSIFIER_REGISTRY` in `AI/dl_models.py`.
 3. **Model Inference**:
-   - **X-Ray (XR)**: Run through TorchXRayVision DenseNet121. Calibrated operating thresholds evaluate 18 thoracic pathologies. Specific airspace consolidation logic evaluates Pneumonia with severity scoring (*Mild* / *Moderate* / *Severe*), confidence estimation, and prediction margin.
-   - **CT / MRI / Ultrasound (Research Baselines)**: Evaluated through modality-specific DenseNet121 classifiers. The baseline feature flag (`ENABLE_BASELINE_MODELS=1`) is checked; if disabled or weights are missing, the pipeline safely **fails closed** with an HTTP 503 response. Softmax probabilities are adjusted using dataset-fitted temperature parameters.
+   - **X-Ray (XR)**: By default runs through TorchXRayVision DenseNet121 (`chexnet_densenet121`), returning both calibrated findings and full `all_scores` across all 18 thoracic pathologies. Optional torchvision XR classifiers (`xr_densenet121`, `xr_resnet50`, `xr_efficientnet_b0`, `xr_convnext_tiny`) are also supported via `predict_classifier`.
+   - **CT / MRI / Ultrasound (Research Baselines)**: Evaluated through registered torchvision classifiers (`densenet121` default, plus `resnet50`, `efficientnet_b0`, `convnext_tiny`). The baseline feature flag (`ENABLE_BASELINE_MODELS=1`) is checked; if disabled or weights are missing, the pipeline safely **fails closed** with an HTTP 503 response. Softmax probabilities are adjusted using dataset-fitted temperature parameters.
 4. **Visual Explainability (Grad-CAM)**:
    - For all modalities, Captum `LayerGradCam` extracts feature maps from the final dense block. A false-color Jet colormap is blended with the original grayscale image to produce an explainable heatmap overlay.
 5. **Clinical Report Generation**:

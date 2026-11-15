@@ -1,18 +1,17 @@
 import { useState, useEffect } from 'react'
-import { patients, studies, dashboard } from '../api'
+import { patients, studies } from '../api'
 import ConfidenceMeter from '../components/ConfidenceMeter'
 import DifferentialList from '../components/DifferentialList'
 import FindingsPanel from '../components/FindingsPanel'
 import PipelineSteps from '../components/PipelineSteps'
 import DicomViewer from '../components/DicomViewer'
-import PacsPanel from '../components/PacsPanel'
 import { useStudyChat } from '../context/StudyChatContext'
 
 const MODALITIES = [
-  { id: 'XR', label: 'X-Ray (MVP)', desc: 'DenseNet121 + Grad-CAM (18 pathologies)' },
-  { id: 'CT', label: 'CT Chest (Baseline)', desc: 'DenseNet121 research baseline (not clinically validated)' },
-  { id: 'MR', label: 'MRI Brain (Baseline)', desc: 'DenseNet121 research baseline (not clinically validated)' },
-  { id: 'US', label: 'Ultrasound (Baseline)', desc: 'DenseNet121 research baseline (not clinically validated)' },
+  { id: 'XR', label: 'X-Ray (MVP)', desc: 'Chest radiograph · 18 thoracic pathologies' },
+  { id: 'CT', label: 'CT Chest (Baseline)', desc: 'Research baseline · 4 histology classes' },
+  { id: 'MR', label: 'MRI Brain (Baseline)', desc: 'Research baseline · 4 tumour classes' },
+  { id: 'US', label: 'Ultrasound (Baseline)', desc: 'Research baseline · 3 breast classes' },
 ]
 
 const DEMO_CASES = [
@@ -32,14 +31,8 @@ export default function Analyze() {
   const [pipelineStep, setPipelineStep] = useState(0)
   const [result, setResult] = useState(null)
   const [error, setError] = useState('')
-  const [demoSamples, setDemoSamples] = useState([])
   const [modality, setModality] = useState('XR')
   const { setStudyContext } = useStudyChat()
-
-  useEffect(() => {
-    dashboard.demoSamples?.() ||
-      fetch('/api/v1/demo/samples').then(r => r.json()).then(setDemoSamples).catch(() => {})
-  }, [])
 
   useEffect(() => {
     if (result?.prediction) {
@@ -102,22 +95,22 @@ export default function Analyze() {
     setResult(null)
 
     try {
-      setPipelineStep(1) // Step 1: Preprocessing & Normalization
+      setPipelineStep(1)
       const { data: patient } = await patients.create({
         name: patientName,
         age: patientAge ? parseInt(patientAge) : null,
       })
 
-      setPipelineStep(2) // Step 2: Uploading & Modality Routing
+      setPipelineStep(2)
       const { data: upload } = await studies.upload(patient.id, file, modality)
 
-      setPipelineStep(3) // Step 3: Neural Network & Feature Inference
+      setPipelineStep(3)
       const { data: analysis } = await studies.predict(upload.study_id)
 
-      setPipelineStep(4) // Step 4: Grad-CAM & Telemetry Extraction
+      setPipelineStep(4)
       await new Promise(r => setTimeout(r, 100))
 
-      setPipelineStep(5) // Step 5: Clinical Report Finalization
+      setPipelineStep(5)
       setResult(analysis)
     } catch (err) {
       const status = err.response?.status
@@ -125,7 +118,7 @@ export default function Analyze() {
       if (status === 503) {
         setError(detail || 'This model is not enabled. Baseline models require ENABLE_BASELINE_MODELS=1.')
       } else {
-        setError(detail || 'Analysis failed. Is the backend running on port 8000?')
+        setError(detail || 'Analysis failed. Verify the backend is running on port 8000.')
       }
     } finally {
       setLoading(false)
@@ -136,22 +129,23 @@ export default function Analyze() {
   const report = result?.report
   const study = result?.study
   const tel = prediction?.volumetrics || {}
-  const isBaseline = prediction?.status === 'research_baseline' || ['CT', 'MR', 'US'].includes(modality)
+  const isBaseline = prediction?.status === 'research_baseline' || (modality !== 'XR')
 
   return (
     <div className="space-y-6">
       <div className="flex flex-col lg:flex-row lg:items-end lg:justify-between gap-4">
         <div>
-          <h2 className="page-title">Multi-Modality AI Diagnostic System</h2>
-          <p className="page-subtitle">DenseNet121 Chest Radiography · 3D CT Volumetrics · MRI Symmetry · US BI-RADS</p>
+          <h2 className="page-title">Study Analysis</h2>
+          <p className="page-subtitle">Chest Radiography · Chest CT · Brain MRI · Breast Ultrasound</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider mr-1">Demo Scans:</span>
+          <span className="text-xs font-medium text-sk-muted mr-1">Demo scans:</span>
           {DEMO_CASES.map((d) => (
             <button
               key={d.sample}
               onClick={() => loadDemoCase(d)}
-              className="text-xs font-medium px-3 py-1.5 rounded-lg border border-slate-200 bg-white hover:border-cyan-400 hover:text-cyan-600 transition-colors shadow-xs">
+              className="text-xs font-normal px-3 py-1.5 rounded-full border border-sk-quaternary bg-sk-primary text-sk-ink hover:bg-sk-secondary transition-colors"
+            >
               {d.label}
             </button>
           ))}
@@ -162,139 +156,138 @@ export default function Analyze() {
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         <div className="card space-y-5">
-          <h3 className="font-display font-semibold text-slate-900 border-b border-slate-100 pb-3">Patient & Study Intake</h3>
+          <h3 className="font-display text-xl font-semibold tracking-tight text-sk-ink border-b border-sk-quaternary pb-3">
+            Patient & Study Intake
+          </h3>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <label className="block text-sm font-medium text-slate-700 mb-1">Patient Name</label>
-              <input type="text" value={patientName} onChange={(e) => setPatientName(e.target.value)}
-                placeholder="e.g. Ramesh Chandra" className="input-field" />
+              <label className="block text-sm font-medium text-sk-ink mb-1">Patient Name</label>
+              <input
+                type="text"
+                value={patientName}
+                onChange={(e) => setPatientName(e.target.value)}
+                placeholder="e.g. Ramesh Chandra"
+                className="input-field"
+              />
             </div>
             <div>
-              <label className="block text-sm font-medium text-slate-700 mb-1">Patient Age</label>
-              <input type="number" value={patientAge} onChange={(e) => setPatientAge(e.target.value)}
-                placeholder="e.g. 52" className="input-field" />
+              <label className="block text-sm font-medium text-sk-ink mb-1">Patient Age</label>
+              <input
+                type="number"
+                value={patientAge}
+                onChange={(e) => setPatientAge(e.target.value)}
+                placeholder="e.g. 52"
+                className="input-field"
+              />
             </div>
           </div>
+
           <div>
-            <label className="block text-sm font-medium text-slate-700 mb-2">Imaging Modality</label>
-            <div className="grid grid-cols-2 gap-2 text-xs">
+            <label className="block text-sm font-medium text-sk-ink mb-2">Imaging Modality</label>
+            <div className="grid grid-cols-2 gap-2.5 text-xs">
               {MODALITIES.map((m) => (
                 <button
                   key={m.id}
                   type="button"
                   onClick={() => setModality(m.id)}
-                  className={`p-3 rounded-xl border text-left transition-colors ${
+                  className={`p-3.5 rounded-xl border text-left transition-colors ${
                     modality === m.id
-                      ? 'border-cyan-500 bg-cyan-50/70 shadow-xs ring-1 ring-cyan-500/30'
-                      : 'border-slate-200 bg-slate-50 hover:border-cyan-300'
-                  }`}>
-                  <p className="font-semibold text-slate-800">{m.label}</p>
-                  <p className="text-slate-500 mt-0.5">{m.desc}</p>
+                      ? 'border-sk-blue bg-sk-primary ring-1 ring-sk-blue'
+                      : 'border-sk-quaternary bg-sk-secondary hover:bg-sk-primary'
+                  }`}
+                >
+                  <p className="font-semibold text-sk-ink">{m.label}</p>
+                  <p className="text-sk-muted mt-0.5">{m.desc}</p>
                 </button>
               ))}
             </div>
-            {modality !== 'XR' && (
-              <div className="mt-2.5 p-3 bg-red-50 border-2 border-red-500 rounded-xl text-red-700 text-xs font-semibold flex items-start gap-2 shadow-xs">
-                <span className="text-base leading-none select-none">⚠️</span>
-                <span className="leading-relaxed">
-                  RESEARCH BASELINE: NOT CLINICALLY VALIDATED. Not for diagnosis or patient care. Trained on one public dataset. Probabilities are not calibrated. Wrong-modality images can still receive confident answers.
-                </span>
-              </div>
-            )}
           </div>
+
           <div>
-            <label className="block text-sm font-medium text-slate-700 mb-1">Scan (PNG / JPG / DICOM)</label>
-            <div className={`border-2 border-dashed rounded-2xl p-4 text-center transition-colors ${
-              preview ? 'border-cyan-400 bg-cyan-50/50' : 'border-slate-300 hover:border-cyan-400 bg-slate-50'
+            <label className="block text-sm font-medium text-sk-ink mb-1">Scan (PNG / JPG / DICOM)</label>
+            <div className={`border border-dashed rounded-2xl p-4 text-center transition-colors ${
+              preview ? 'border-sk-blue bg-sk-primary' : 'border-sk-quaternary bg-sk-secondary hover:border-sk-muted'
             }`}>
-              <input type="file" accept=".png,.jpg,.jpeg,.dcm,.dicom" onChange={handleFileChange}
-                className="hidden" id="file-upload" />
+              <input
+                type="file"
+                accept=".png,.jpg,.jpeg,.dcm,.dicom"
+                onChange={handleFileChange}
+                className="hidden"
+                id="file-upload"
+              />
               <label htmlFor="file-upload" className="cursor-pointer block">
                 {preview ? (
-                  <img src={preview} alt="Preview" className="max-h-56 mx-auto rounded-xl shadow-xs" />
+                  <img src={preview} alt="Preview" className="max-h-56 mx-auto rounded-xl" />
                 ) : (
-                  <div className="text-slate-500 py-8">
-                    <svg className="w-12 h-12 mx-auto mb-2 text-cyan-400/50" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <div className="text-sk-muted py-8">
+                    <svg className="w-10 h-10 mx-auto mb-2 text-sk-subtle" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5}
                         d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" />
                     </svg>
-                    <p className="font-medium text-slate-600">Drop scan or click to upload</p>
-                    <p className="text-xs mt-1">PNG, JPG, DICOM supported</p>
+                    <p className="font-medium text-sm text-sk-ink">Select or drop a scan file</p>
+                    <p className="text-xs text-sk-muted mt-1">PNG, JPG, DICOM supported</p>
                   </div>
                 )}
               </label>
             </div>
           </div>
+
           {error && (
-            <div className="bg-rose-50 border border-rose-200 text-rose-800 text-sm rounded-xl p-3.5 flex items-start gap-2.5 animate-fade-in">
-              <span className="text-lg leading-none">🚫</span>
-              <div>
-                <p className="font-semibold text-rose-900">{error.includes('rejected') || error.includes('Invalid') || error.includes('photograph') ? 'Authenticity Guard: Image Rejected' : 'Validation Error'}</p>
-                <p className="text-xs text-rose-700 mt-0.5 leading-relaxed">{error}</p>
-              </div>
+            <div className="bg-sk-primary border border-sk-red/40 text-sk-red text-sm rounded-xl p-3.5">
+              <p className="font-semibold">
+                {error.includes('rejected') || error.includes('Invalid') || error.includes('photograph')
+                  ? 'Image Rejected'
+                  : 'Error'}
+              </p>
+              <p className="text-xs mt-0.5 leading-relaxed">{error}</p>
             </div>
           )}
-          <button onClick={handleAnalyze} disabled={loading || !file}
-            className="btn-primary w-full py-3 text-base">
+
+          <button
+            onClick={handleAnalyze}
+            disabled={loading || !file}
+            className="btn-primary w-full py-3"
+          >
             {loading ? (
               <span className="flex items-center justify-center gap-2">
                 <span className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
-                Executing AI Diagnostic Pipeline...
+                Running Analysis...
               </span>
-            ) : 'Run AI Analysis'}
+            ) : 'Run Analysis'}
           </button>
         </div>
 
-        <div className="space-y-4">
+        <div className="space-y-5">
           {!result ? (
             <div className="card min-h-[400px] flex items-center justify-center">
-              <div className="text-center text-slate-500 max-w-xs">
-                <div className="w-20 h-20 bg-gradient-to-br from-cyan-100 to-violet-100 rounded-2xl flex items-center justify-center mx-auto mb-4 border border-slate-200">
-                  <svg className="w-10 h-10 text-cyan-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1}
-                      d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z" />
-                  </svg>
-                </div>
-                <p className="font-medium text-slate-600">AI diagnostic results will appear here</p>
-                <p className="text-sm mt-2">Select any scan above or upload your own to begin</p>
+              <div className="text-center text-sk-muted max-w-xs">
+                <p className="font-medium text-sk-ink">Results will appear here</p>
+                <p className="text-sm text-sk-muted mt-2">Select a demo scan or upload an image to begin</p>
               </div>
             </div>
           ) : (
             <>
-              <div className={`card card-glow ${
-                isBaseline
-                  ? 'border-2 border-red-500 bg-red-50/20'
-                  : prediction.primary_label.includes('Normal') || prediction.primary_label.includes('No Acute') || prediction.primary_label.includes('Negative')
-                  ? 'border-emerald-300 bg-emerald-50'
-                  : 'border-rose-300 bg-rose-50'
-              }`}>
+              <div className="card space-y-5">
                 {isBaseline && (
-                  <div className="bg-red-600 text-white p-4 rounded-xl font-bold text-sm tracking-wide shadow-md mb-4 flex items-start gap-2.5">
-                    <span className="text-xl leading-none select-none">⚠️</span>
-                    <div>
-                      <div className="uppercase tracking-wider font-extrabold text-sm mb-1">
-                        RESEARCH BASELINE: NOT CLINICALLY VALIDATED
-                      </div>
-                      <div className="text-xs font-normal text-red-100 leading-relaxed">
-                        Not for diagnosis or patient care. Trained on one public dataset. Probabilities are not calibrated. Wrong-modality images can still receive confident answers.
-                      </div>
-                    </div>
+                  <div className="bg-sk-primary border border-sk-orange/40 text-sk-orange px-4 py-2.5 rounded-xl text-xs font-medium">
+                    Research baseline model — intended for decision support only, not standalone clinical diagnosis.
                   </div>
                 )}
 
-                <div className="flex items-center justify-between mb-4">
-                  <h3 className="font-display font-semibold text-slate-900">
-                    {isBaseline ? 'Research Baseline Prediction' : 'AI Clinical Prediction'}
+                <div className="flex items-center justify-between gap-3">
+                  <h3 className="font-display text-lg font-semibold tracking-tight text-sk-ink">
+                    {isBaseline ? 'Baseline Classification' : 'Classification Result'}
                   </h3>
-                  <span className="text-xs text-slate-500 font-mono">{prediction.model_version?.split('(')[0]}</span>
+                  <span className="text-xs text-sk-muted font-mono">{prediction.model_version?.split('(')[0]}</span>
                 </div>
-                <div className="flex flex-wrap items-center gap-3 mb-4">
-                  <div className={`text-3xl font-display font-bold ${
+
+                <div className="flex flex-wrap items-center gap-3">
+                  <div className={`text-3xl font-display font-semibold tracking-tight ${
                     isBaseline
-                      ? 'text-slate-900'
+                      ? 'text-sk-ink'
                       : prediction.primary_label.includes('Normal') || prediction.primary_label.includes('No Acute') || prediction.primary_label.includes('Negative')
-                      ? 'text-emerald-600'
-                      : 'text-rose-600'
+                      ? 'text-sk-green'
+                      : 'text-sk-red'
                   }`}>{prediction.primary_label}</div>
 
                   {!isBaseline ? (
@@ -302,12 +295,12 @@ export default function Analyze() {
                       prediction.uncertainty_level === 'high' ? 'badge-success' :
                       prediction.uncertainty_level === 'medium' ? 'badge-warn' : 'badge-danger'
                     }>
-                      {prediction.uncertainty_level === 'needs_review' ? 'Needs Human Review' :
+                      {prediction.uncertainty_level === 'needs_review' ? 'Needs Review' :
                        `${prediction.uncertainty_level} confidence`}
                     </span>
                   ) : (
-                    <span className="px-2.5 py-1 text-xs font-semibold rounded-lg bg-slate-200 text-slate-700">
-                      Uncalibrated Score: {(prediction.confidence * 100).toFixed(1)}%
+                    <span className="badge">
+                      Score: {(prediction.confidence * 100).toFixed(1)}%
                     </span>
                   )}
                 </div>
@@ -315,33 +308,33 @@ export default function Analyze() {
                 {!isBaseline && <ConfidenceMeter confidence={prediction.confidence} />}
 
                 {isBaseline && prediction.model_metrics && (
-                  <div className="bg-white/95 border border-red-200 rounded-xl p-3 mb-4 text-xs">
-                    <div className="font-semibold text-slate-800 uppercase tracking-wider text-[11px] mb-2 border-b border-slate-100 pb-1">
-                      Model Benchmark Performance (From Metrics JSON)
+                  <div className="bg-sk-primary border border-sk-quaternary rounded-xl p-4 text-xs">
+                    <div className="font-semibold text-sk-ink uppercase tracking-wider text-[11px] mb-2.5 border-b border-sk-quaternary pb-1.5">
+                      Model Benchmark Metrics
                     </div>
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-slate-700">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sk-ink">
                       <div>
-                        <span className="text-slate-500 font-medium">Test Accuracy: </span>
-                        <span className="font-mono font-bold">
+                        <span className="text-sk-muted font-medium">Test Accuracy: </span>
+                        <span className="font-mono font-semibold">
                           {prediction.model_metrics.accuracy !== null && prediction.model_metrics.accuracy !== undefined
                             ? (prediction.model_metrics.accuracy * 100).toFixed(1) + '%'
                             : 'null'}
                         </span>
                         {prediction.model_metrics.accuracy_ci && (
-                          <span className="text-slate-400 text-[10px] ml-1">
+                          <span className="text-sk-subtle text-[10px] ml-1">
                             (95% CI: {(prediction.model_metrics.accuracy_ci[0] * 100).toFixed(1)}%–{(prediction.model_metrics.accuracy_ci[1] * 100).toFixed(1)}%)
                           </span>
                         )}
                       </div>
                       <div>
-                        <span className="text-slate-500 font-medium">Macro AUC: </span>
-                        <span className="font-mono font-bold">
+                        <span className="text-sk-muted font-medium">Macro AUC: </span>
+                        <span className="font-mono font-semibold">
                           {prediction.model_metrics.macro_auc !== null && prediction.model_metrics.macro_auc !== undefined
                             ? prediction.model_metrics.macro_auc.toFixed(3)
                             : 'null'}
                         </span>
                         {prediction.model_metrics.macro_auc_ci && (
-                          <span className="text-slate-400 text-[10px] ml-1">
+                          <span className="text-sk-subtle text-[10px] ml-1">
                             (95% CI: {prediction.model_metrics.macro_auc_ci[0].toFixed(3)}–{prediction.model_metrics.macro_auc_ci[1].toFixed(3)})
                           </span>
                         )}
@@ -350,20 +343,27 @@ export default function Analyze() {
                   </div>
                 )}
 
-                {isBaseline && prediction.all_scores && (
-                  <div className="bg-white/95 border border-slate-200 rounded-xl p-3 mb-4">
-                    <div className="text-xs font-semibold text-slate-700 uppercase tracking-wider mb-2">
+                {prediction.all_scores && (
+                  <div className="bg-sk-primary border border-sk-quaternary rounded-xl p-4 sm:p-5">
+                    <div className="text-xs font-semibold text-sk-ink uppercase tracking-wider mb-3.5">
                       All Class Probabilities
                     </div>
-                    <div className="space-y-1.5">
+                    <div className="space-y-2.5 max-h-72 overflow-y-auto pr-1">
                       {Object.entries(prediction.all_scores).map(([cls, score]) => (
-                        <div key={cls} className="flex items-center justify-between text-xs">
-                          <span className={`font-medium ${cls === prediction.primary_label ? 'text-slate-900 font-bold' : 'text-slate-600'}`}>{cls}</span>
-                          <div className="flex items-center gap-2">
-                            <div className="w-24 bg-slate-100 rounded-full h-2 overflow-hidden border border-slate-200">
-                              <div className="bg-slate-700 h-2 rounded-full" style={{ width: `${Math.min(100, Math.max(0, score * 100))}%` }} />
+                        <div key={cls} className="flex items-center justify-between gap-4 text-[13px]">
+                          <span className={`truncate ${cls === prediction.primary_label ? 'text-sk-ink font-semibold' : 'text-sk-muted'}`}>
+                            {cls}
+                          </span>
+                          <div className="flex items-center gap-3 shrink-0">
+                            <div className="w-28 bg-sk-tertiary rounded-full h-2 overflow-hidden border border-sk-quaternary">
+                              <div
+                                className={`h-2 rounded-full ${cls === prediction.primary_label ? 'bg-sk-blue' : 'bg-sk-ink'}`}
+                                style={{ width: `${Math.min(100, Math.max(0, score * 100))}%` }}
+                              />
                             </div>
-                            <span className="font-mono text-slate-800 w-12 text-right">{(score * 100).toFixed(1)}%</span>
+                            <span className="font-mono text-xs text-sk-ink w-12 text-right tabular-nums">
+                              {(score * 100).toFixed(1)}%
+                            </span>
                           </div>
                         </div>
                       ))}
@@ -371,61 +371,37 @@ export default function Analyze() {
                   </div>
                 )}
 
-                {isBaseline && prediction.modality_warning && (
-                  <div className="mt-2 text-xs bg-amber-50 border border-amber-300 text-amber-900 rounded-xl p-2.5">
-                    ⚠️ {prediction.modality_warning}
-                  </div>
-                )}
-
                 {!isBaseline && tel?.anatomical_location && (
-                  <div className="mt-4 flex flex-wrap items-center gap-2 text-xs">
-                    <span className="bg-sky-100 text-sky-800 border border-sky-300 rounded-lg px-2.5 py-1 font-semibold flex items-center gap-1 select-none">
-                      📍 {tel.anatomical_location}
-                    </span>
-                    {tel.diameter_mm > 0 && (
-                      <span className="bg-slate-100 text-slate-800 border border-slate-300 rounded-lg px-2.5 py-1 font-medium select-none">
-                        📏 ~{tel.diameter_mm} mm span
-                    </span>
-                    )}
-                    {tel.volume_mm3 > 0 && (
-                      <span className="bg-slate-100 text-slate-800 border border-slate-300 rounded-lg px-2.5 py-1 font-medium select-none">
-                        🧊 {tel.volume_mm3} mm³ ({tel.mass_g} g mass)
-                    </span>
-                    )}
-                    {tel.volume_ml > 0 && (
-                      <span className="bg-slate-100 text-slate-800 border border-slate-300 rounded-lg px-2.5 py-1 font-medium select-none">
-                        🧊 {tel.volume_ml} mL volume ({tel.mass_g} g)
-                    </span>
-                    )}
-                    {tel.birads && (
-                      <span className="bg-purple-100 text-purple-800 border border-purple-300 rounded-lg px-2.5 py-1 font-bold select-none">
-                        🏷️ {tel.birads}
-                    </span>
-                    )}
+                  <div className="pt-1 flex flex-wrap items-center gap-2 text-xs">
+                    <span className="badge">{tel.anatomical_location}</span>
+                    {tel.diameter_mm > 0 && <span className="badge">~{tel.diameter_mm} mm span</span>}
+                    {tel.volume_mm3 > 0 && <span className="badge">{tel.volume_mm3} mm³ ({tel.mass_g} g)</span>}
+                    {tel.volume_ml > 0 && <span className="badge">{tel.volume_ml} mL ({tel.mass_g} g)</span>}
+                    {tel.birads && <span className="badge">{tel.birads}</span>}
                   </div>
                 )}
 
                 {prediction?.modality_validation?.warning && (
-                  <div className="mt-4 text-sm bg-amber-50 border border-amber-200 text-amber-800 rounded-xl px-4 py-3">
+                  <div className="text-sm bg-sk-primary border border-sk-orange/40 text-sk-orange rounded-xl px-4 py-3">
                     {prediction.modality_validation.warning}
                   </div>
                 )}
                 {(prediction.primary_label === 'Modality Mismatch' || prediction.primary_label === 'Invalid Image Rejected') && (
-                  <div className="mt-4 text-sm bg-rose-50 border border-rose-200 text-rose-800 rounded-xl px-4 py-3">
+                  <div className="text-sm bg-sk-primary border border-sk-red/40 text-sk-red rounded-xl px-4 py-3">
                     {prediction?.rejection_reason
                       || prediction?.modality_validation?.warning
                       || prediction?.report_extra
-                      || 'The uploaded scan does not match the selected modality or was rejected as a non-medical image.'}
+                      || 'The uploaded scan does not match the selected modality or was rejected.'}
                   </div>
                 )}
               </div>
 
               {prediction.heatmap_url && (
                 <div className="card">
-                  <h3 className="font-display font-semibold text-slate-900 mb-1">Explainability — Neural Grad-CAM</h3>
-                  <p className="text-xs text-slate-500 mb-3">Targeted backpropagation highlights image regions that triggered this diagnosis</p>
+                  <h3 className="font-display text-lg font-semibold tracking-tight text-sk-ink mb-1">Grad-CAM Localization</h3>
+                  <p className="text-xs text-sk-muted mb-3">Image regions contributing to the primary classification</p>
                   <img src={prediction.heatmap_url} alt="Grad-CAM"
-                    className="w-full rounded-xl border border-slate-200 shadow-xs" />
+                    className="w-full rounded-xl border border-sk-quaternary" />
                 </div>
               )}
 
@@ -440,55 +416,52 @@ export default function Analyze() {
                 </div>
               )}
 
-              {!isBaseline && ((prediction.all_findings?.length > 0) ? (
-                <FindingsPanel findings={prediction.all_findings} primaryLabel={prediction.primary_label} />
+              {(prediction.all_findings?.length > 0) ? (
+                <FindingsPanel
+                  findings={prediction.all_findings}
+                  primaryLabel={prediction.primary_label}
+                  isBaseline={isBaseline}
+                />
               ) : prediction.differential_diagnosis?.length > 0 && (
                 <div className="card">
-                  <h3 className="font-display font-semibold text-slate-900 mb-3">Differential Diagnosis</h3>
+                  <h3 className="font-display text-lg font-semibold tracking-tight text-sk-ink mb-3">Differential Diagnosis</h3>
                   <DifferentialList items={prediction.differential_diagnosis} />
                 </div>
-              ))}
+              )}
 
               {report && (
-                <div className="card bg-slate-50">
-                  {isBaseline && (
-                    <div className="p-3 bg-red-100 border-2 border-red-500 text-red-900 rounded-xl text-xs font-bold uppercase tracking-wider mb-4 flex items-center gap-2">
-                      <span>⚠️</span>
-                      <span>RESEARCH BASELINE: NOT CLINICALLY VALIDATED. Not for diagnosis or patient care.</span>
-                    </div>
-                  )}
+                <div className="card">
                   <div className="flex items-center justify-between mb-4">
                     <div>
-                      <h3 className="font-display font-semibold text-slate-900">Dynamic Clinical Report</h3>
-                      <p className="text-xs text-slate-500">Synthesized with quantitative telemetry & guidelines</p>
+                      <h3 className="font-display text-lg font-semibold tracking-tight text-sk-ink">Clinical Report</h3>
+                      <p className="text-xs text-sk-muted">Structured findings and measurements</p>
                     </div>
                     {report.pdf_url && (
-                      <a href={report.pdf_url} target="_blank" rel="noopener noreferrer"
-                        className="btn-primary text-sm shadow-xs flex items-center gap-1.5">
-                        <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
-                        </svg>
+                      <a
+                        href={report.pdf_url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="btn-primary text-sm flex items-center gap-1.5 text-white no-underline"
+                      >
                         Download PDF
                       </a>
                     )}
                   </div>
-                  <div className="space-y-4 text-sm bg-white rounded-xl p-4 border border-slate-200">
+                  <div className="space-y-4 text-sm bg-sk-primary rounded-xl p-4 border border-sk-quaternary">
                     <div>
-                      <p className="font-semibold text-cyan-700 uppercase text-xs tracking-widest">Findings</p>
-                      <div className="text-slate-700 mt-2 leading-relaxed" dangerouslySetInnerHTML={{ __html: report.findings }} />
+                      <p className="font-semibold text-sk-ink uppercase text-xs tracking-wider">Findings</p>
+                      <div className="text-sk-ink mt-2 leading-relaxed" dangerouslySetInnerHTML={{ __html: report.findings }} />
                     </div>
-                    <div className="border-t border-slate-200 pt-4">
-                      <p className="font-semibold text-violet-700 uppercase text-xs tracking-widest">Impression & Recommendations</p>
-                      <div className="text-slate-700 mt-2 leading-relaxed" dangerouslySetInnerHTML={{ __html: report.impression }} />
+                    <div className="border-t border-sk-quaternary pt-4">
+                      <p className="font-semibold text-sk-ink uppercase text-xs tracking-wider">Impression</p>
+                      <div className="text-sk-ink mt-2 leading-relaxed" dangerouslySetInnerHTML={{ __html: report.impression }} />
                     </div>
                   </div>
-                  <p className="text-xs text-slate-500 mt-3 italic">
-                    Clinical decision support summary. Final interpretation by licensed radiologist required.
+                  <p className="text-xs text-sk-muted mt-3">
+                    Clinical decision support summary. Final interpretation by a licensed radiologist is required.
                   </p>
                 </div>
               )}
-
-              <PacsPanel />
             </>
           )}
         </div>

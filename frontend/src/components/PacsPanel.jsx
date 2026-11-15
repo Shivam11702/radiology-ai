@@ -28,7 +28,7 @@ export default function PacsPanel() {
 
   return (
 
-    <div className="card card-glow">
+    <div className="card">
 
       <div className="flex items-center justify-between mb-4">
 

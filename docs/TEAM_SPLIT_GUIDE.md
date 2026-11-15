@@ -1,6 +1,6 @@
-# Team Module Ownership & Viva Defense Guide — Radiology AI Assistant
+# Team Module Ownership & Capstone Viva Defense Guide — Radiology AI Assistant
 
-> **Complete 6-Member Team Reference**: Individual vertical ownership, architectural & algorithmic defense, source file mapping, and expected professor viva questions & answers for all 6 team members.
+> **Final-Year Capstone Project — Complete 6-Member Team Reference**: Individual vertical ownership, architectural & algorithmic defense, source file mapping, and expected faculty viva questions & answers for all 6 team members.
 
 ---
 
@@ -45,14 +45,16 @@ flowchart TD
 ### Member 1: Shanks — Medical Vision & Deep Learning Backbone
 
 #### Core Responsibilities
-- Medical image ingestion, resizing, CLAHE contrast enhancement, and tensor normalization.
-- PyTorch inference pipeline using pretrained `DenseNet121` (`TorchXRayVision`) across 18 pathology categories.
-- Model fine-tuning and evaluation on the RSNA Pneumonia challenge dataset.
+- Medical image ingestion, resizing, square padding (`pad_square`), and tensor normalization (`preprocess_image`, `preprocess_for`).
+- Unified classifier registry (`CLASSIFIER_REGISTRY`, `BACKBONE_BUILDERS`) supporting `densenet121`, `resnet50`, `efficientnet_b0`, and `convnext_tiny` across `XR`, `CT`, `MR`, and `US`.
+- PyTorch inference pipeline using TorchXRayVision `DenseNet121` (18 thoracic pathologies + full `all_scores` breakdown) and `predict_classifier` for registered torchvision backbones.
+- Generalized training and temperature-scaling calibration (`AI/train.py`, `AI/eval_utils.py`).
 
 #### Primary Owned Files
-- [`AI/preprocessing.py`](file:///c:/Users/KIIT0001/Downloads/Projects/radiology-ai/AI/preprocessing.py) (`preprocess_image`, `clahe_enhance`, `normalize_tensor`)
-- [`AI/predict.py`](file:///c:/Users/KIIT0001/Downloads/Projects/radiology-ai/AI/predict.py) (`DenseNetPredictor`, `predict_pathologies`, `threshold_predictions`)
-- [`AI/train.py`](file:///c:/Users/KIIT0001/Downloads/Projects/radiology-ai/AI/train.py) (Transfer learning fine-tuning loop, loss functions)
+- [`AI/dl_models.py`](file:///c:/Users/KIIT0001/Downloads/Projects/radiology-ai/AI/dl_models.py) (`CLASSIFIER_REGISTRY`, `BACKBONE_BUILDERS`, `build_classifier_model`, `load_classifier`, `normalize_meta`)
+- [`AI/preprocessing.py`](file:///c:/Users/KIIT0001/Downloads/Projects/radiology-ai/AI/preprocessing.py) (`preprocess_image`, `preprocess_for`, `pad_square`, `normalize_xrv_standard`)
+- [`AI/predict.py`](file:///c:/Users/KIIT0001/Downloads/Projects/radiology-ai/AI/predict.py) (`predict_chest_xray`, `predict_classifier`, `predict_baseline`, `opacity_assessment`)
+- [`AI/train.py`](file:///c:/Users/KIIT0001/Downloads/Projects/radiology-ai/AI/train.py) & [`AI/eval_utils.py`](file:///c:/Users/KIIT0001/Downloads/Projects/radiology-ai/AI/eval_utils.py)
 
 #### Technical Details
 1. **Why DenseNet121 over ResNet or ViT?**:
@@ -78,8 +80,9 @@ flowchart TD
 - Multi-modality diagnostic services: CT lung nodule 3D volumetrics, Brain MRI midline shift & symmetry analysis, and Breast Ultrasound BI-RADS classification.
 
 #### Primary Owned Files
-- [`AI/gradcam.py`](file:///c:/Users/KIIT0001/Downloads/Projects/radiology-ai/AI/gradcam.py) (`GradCAM`, `generate_heatmap`, `overlay_heatmap`)
-- [`backend/app/services/prediction_service.py`](file:///c:/Users/KIIT0001/Downloads/Projects/radiology-ai/backend/app/services/prediction_service.py) (CT/MRI/US telemetry calculation)
+- [`AI/gradcam.py`](file:///c:/Users/KIIT0001/Downloads/Projects/radiology-ai/AI/gradcam.py) (`generate_gradcam`, `generate_gradcam_with_telemetry`)
+- [`AI/modalities.py`](file:///c:/Users/KIIT0001/Downloads/Projects/radiology-ai/AI/modalities.py) & [`AI/modality_router.py`](file:///c:/Users/KIIT0001/Downloads/Projects/radiology-ai/AI/modality_router.py) (`run_modality_inference`, `classifier_id` routing)
+- [`backend/app/services/inference_service.py`](file:///c:/Users/KIIT0001/Downloads/Projects/radiology-ai/backend/app/services/inference_service.py)
 - [`frontend/src/components/ConfidenceMeter.jsx`](file:///c:/Users/KIIT0001/Downloads/Projects/radiology-ai/frontend/src/components/ConfidenceMeter.jsx) & [`DifferentialList.jsx`](file:///c:/Users/KIIT0001/Downloads/Projects/radiology-ai/frontend/src/components/DifferentialList.jsx)
 
 #### Technical Details
@@ -111,8 +114,8 @@ flowchart TD
 - Context-aware clinical chatbot assistant providing instant query answers and study explanations.
 
 #### Primary Owned Files
-- [`AI/report_generator.py`](file:///c:/Users/KIIT0001/Downloads/Projects/radiology-ai/AI/report_generator.py) (`generate_clinical_report`, `determine_severity`, `format_impression`)
-- [`backend/app/services/pdf_service.py`](file:///c:/Users/KIIT0001/Downloads/Projects/radiology-ai/backend/app/services/pdf_service.py) (`generate_pdf_report`)
+- [`AI/report_generator.py`](file:///c:/Users/KIIT0001/Downloads/Projects/radiology-ai/AI/report_generator.py) (`generate_report`, ReportLab PDF compiler)
+- [`AI/conditions.py`](file:///c:/Users/KIIT0001/Downloads/Projects/radiology-ai/AI/conditions.py) (`SUPPORTED_DIAGNOSES`, `CONDITION_INFO`)
 - [`backend/app/services/chat_service.py`](file:///c:/Users/KIIT0001/Downloads/Projects/radiology-ai/backend/app/services/chat_service.py) & [`frontend/src/utils/chatKnowledge.js`](file:///c:/Users/KIIT0001/Downloads/Projects/radiology-ai/frontend/src/utils/chatKnowledge.js)
 - [`frontend/src/components/ChatAssistant.jsx`](file:///c:/Users/KIIT0001/Downloads/Projects/radiology-ai/frontend/src/components/ChatAssistant.jsx)
 
@@ -142,10 +145,10 @@ flowchart TD
 - Browser-based medical imaging canvas rendering via Cornerstone.js with full window leveling (contrast), zoom, and pan controls.
 
 #### Primary Owned Files
-- [`backend/app/services/pacs_service.py`](file:///c:/Users/KIIT0001/Downloads/Projects/radiology-ai/backend/app/services/pacs_service.py) (`OrthancClient`, `query_pacs`, `retrieve_study`)
-- [`backend/app/api/pacs.py`](file:///c:/Users/KIIT0001/Downloads/Projects/radiology-ai/backend/app/api/pacs.py) (FastAPI PACS proxy endpoints)
-- [`frontend/src/components/DicomViewer.jsx`](file:///c:/Users/KIIT0001/Downloads/Projects/radiology-ai/frontend/src/components/DicomViewer.jsx) (Cornerstone.js HTML5 canvas viewer)
-- [`frontend/src/components/PacsPanel.jsx`](file:///c:/Users/KIIT0001/Downloads/Projects/radiology-ai/frontend/src/components/PacsPanel.jsx)
+- [`backend/app/services/orthanc_service.py`](file:///c:/Users/KIIT0001/Downloads/Projects/radiology-ai/backend/app/services/orthanc_service.py) (`get_orthanc_status`, `list_orthanc_patients`)
+- [`backend/app/services/dicomweb_service.py`](file:///c:/Users/KIIT0001/Downloads/Projects/radiology-ai/backend/app/services/dicomweb_service.py) (`qido_studies`, `wado_study_metadata`)
+- [`backend/app/services/fhir_service.py`](file:///c:/Users/KIIT0001/Downloads/Projects/radiology-ai/backend/app/services/fhir_service.py) (`imaging_study_resource`, `diagnostic_report_resource`)
+- [`frontend/src/components/DicomViewer.jsx`](file:///c:/Users/KIIT0001/Downloads/Projects/radiology-ai/frontend/src/components/DicomViewer.jsx) & [`PacsPanel.jsx`](file:///c:/Users/KIIT0001/Downloads/Projects/radiology-ai/frontend/src/components/PacsPanel.jsx)
 
 #### Technical Details
 1. **Anatomy of DICOM Ingestion (`pydicom`)**:
@@ -180,11 +183,10 @@ flowchart TD
 - Regulatory audit logging (HIPAA/GDPR compliance) and multi-container Docker deployment (`docker-compose.yml`, `nginx.conf`).
 
 #### Primary Owned Files
-- [`backend/app.py`](file:///c:/Users/KIIT0001/Downloads/Projects/radiology-ai/backend/app.py) (FastAPI app factory, middleware, CORS)
-- [`backend/app/api/auth.py`](file:///c:/Users/KIIT0001/Downloads/Projects/radiology-ai/backend/app/api/auth.py), [`studies.py`](file:///c:/Users/KIIT0001/Downloads/Projects/radiology-ai/backend/app/api/studies.py), [`patients.py`](file:///c:/Users/KIIT0001/Downloads/Projects/radiology-ai/backend/app/api/patients.py)
-- [`backend/app/models/`](file:///c:/Users/KIIT0001/Downloads/Projects/radiology-ai/backend/app/models) (`user.py`, `patient.py`, `study.py`, `audit.py`)
-- [`backend/app/services/auth_service.py`](file:///c:/Users/KIIT0001/Downloads/Projects/radiology-ai/backend/app/services/auth_service.py)
-- [`docker/`](file:///c:/Users/KIIT0001/Downloads/Projects/radiology-ai/docker) (`Dockerfile`, `docker-compose.yml`, `nginx.conf`)
+- [`backend/app/main.py`](file:///c:/Users/KIIT0001/Downloads/Projects/radiology-ai/backend/app/main.py) & [`backend/app/api/routes.py`](file:///c:/Users/KIIT0001/Downloads/Projects/radiology-ai/backend/app/api/routes.py) (REST endpoints, `classifier_id` routing, `/modalities` catalog)
+- [`backend/app/models/db_models.py`](file:///c:/Users/KIIT0001/Downloads/Projects/radiology-ai/backend/app/models/db_models.py) & [`backend/app/models/schemas.py`](file:///c:/Users/KIIT0001/Downloads/Projects/radiology-ai/backend/app/models/schemas.py)
+- [`backend/app/services/auth_service.py`](file:///c:/Users/KIIT0001/Downloads/Projects/radiology-ai/backend/app/services/auth_service.py) & [`radiology_service.py`](file:///c:/Users/KIIT0001/Downloads/Projects/radiology-ai/backend/app/services/radiology_service.py)
+- [`docker/`](file:///c:/Users/KIIT0001/Downloads/Projects/radiology-ai/docker) (`Dockerfile.backend`, `Dockerfile.frontend`, `docker-compose.yml`, `nginx.conf`)
 
 #### Technical Details
 1. **Three-Tier Role-Based Access Control (RBAC)**:
@@ -222,14 +224,13 @@ flowchart TD
 - [`frontend/src/index.css`](file:///c:/Users/KIIT0001/Downloads/Projects/radiology-ai/frontend/src/index.css) & [`tailwind.config.js`](file:///c:/Users/KIIT0001/Downloads/Projects/radiology-ai/frontend/tailwind.config.js)
 
 #### Technical Details
-1. **Eliminating Localhost Lag & Repaint Loops**:
-   - The initial prototype ran 3 large blurred elements (`filter: blur(64px)`) animating infinitely across the screen (`animation: float 8s infinite`) behind elements with `backdrop-filter: blur(20px)`.
-   - In modern browsers, moving a blurred layer beneath glass elements triggers a full-frame hardware compositor invalidation (60–120 redraws per second), pegging CPU/GPU cores and creating sluggish UI interactions.
-   - We re-engineered the styling to use clean, static, lightweight radial gradients and crisp solid card backgrounds, dropping Vite build times from 14.5s to 7.7s and achieving an instantaneous 60fps experience.
-2. **Clinical UX & Cognitive Load**:
-   - Designed a high-density, low-clutter interface: immediate 1-click loading for demo cases (`Rajesh Kumar`, `Priya Sharma`, etc.), side-by-side radiograph vs Grad-CAM comparison, and color-coded risk indicators.
+1. **Apple.com (`sk-`) Design System & Zero-Lag Rendering**:
+   - Eliminated GPU-heavy CSS blurs, gradients, and drop shadows in favor of a flat 4-step surface fill hierarchy (`#FFFFFF` → `rgb(250, 250, 252)` → `rgb(245, 245, 247)` → `rgb(232, 232, 237)`), native SF Pro typography with negative tracking, a `64px` frosted navigation bar, and a `1680px` max-width container.
+   - Reserves `--sk-fill-blue` (`rgb(0, 113, 227)`) and `--sk-body-link-color` (`rgb(0, 102, 204)`) exclusively for interactive actions, with semantic status colors reserved for clinical states.
+2. **Unified Classification UX**:
+   - `Analyze.jsx` routes each modality (`XR`, `CT`, `MR`, `US`) to its default registered classifier automatically (keeping `classifier_id` configurable at the API level) and renders **All Class Probabilities** (`all_scores`), `FindingsPanel`, and a single concise baseline notice uniformly across modalities.
 3. **Responsive State Orchestration**:
-   - Tracks 5-step analysis pipeline states (`Intake` $\to$ `Preprocessing` $\to$ `Inference` $\to$ `Grad-CAM` $\to$ `Report Finalization`), dynamically synchronizing active study telemetry with the floating `ChatAssistant`.
+   - Tracks 5-step analysis pipeline states (`Preprocessing` $\to$ `Inference` $\to$ `Localization` $\to$ `Report` $\to$ `Complete`), dynamically synchronizing active study telemetry with `ChatAssistant`.
 
 #### Professor Viva Q&A for Shreyash
 - **Q: What caused the initial localhost performance issues and how did you resolve them?**
@@ -243,9 +244,9 @@ flowchart TD
 
 | Member | Title / Specialization | Key Modules Owned | Primary Viva Talking Point |
 | :--- | :--- | :--- | :--- |
-| **Member 1: Shanks** | **Medical Vision & Deep Learning Backbone** | `AI/preprocessing.py`, `AI/predict.py`, `AI/train.py` | DenseNet121 architecture, CLAHE contrast enhancement, multi-label independent sigmoid classification. |
-| **Member 2: Vineet** | **Explainable AI (XAI) & Multi-Modality** | `AI/gradcam.py`, `prediction_service.py`, `ConfidenceMeter.jsx` | Grad-CAM gradient backpropagation mathematics, ReLU filtering, CT 3D nodule volumetrics & BI-RADS. |
-| **Member 3: Gourav** | **Clinical NLP, Automated Reporting & AI Chat** | `AI/report_generator.py`, `pdf_service.py`, `ChatAssistant.jsx` | ACR structured report formatting, telemetry context injection in chatbot, automated PDF generation. |
-| **Member 4: Shreyansh** | **DICOM Standards, PACS & Medical Web Viewer** | `pacs_service.py`, `DicomViewer.jsx`, `PacsPanel.jsx` | Binary DICOM tag parsing, Cornerstone canvas window leveling (contrast), Orthanc DICOMweb REST integration. |
-| **Member 5: Shivam** | **Backend Architecture, RBAC Security & DevOps** | `backend/app.py`, `models/`, `auth_service.py`, `docker/` | FastAPI REST routing, JWT authentication & role enforcement, HIPAA tamper-proof audit trails, Docker compose. |
-| **Member 6: Shreyash** | **Frontend Architecture, Doctor Portal & UX Performance** | `Dashboard.jsx`, `Analyze.jsx`, `Patients.jsx`, `index.css` | Eliminating CSS compositor repaint lag, Chart.js clinical telemetry, patient progression tracking. |
+| **Member 1: Shanks** | **Medical Vision & Classifier Registry** | `AI/dl_models.py`, `AI/preprocessing.py`, `AI/predict.py`, `AI/train.py` | `CLASSIFIER_REGISTRY` multi-backbone loader, X-Ray 18-pathology `all_scores`, temperature scaling. |
+| **Member 2: Vineet** | **Explainable AI (XAI) & Multi-Modality** | `AI/gradcam.py`, `AI/modalities.py`, `AI/modality_router.py`, `ConfidenceMeter.jsx` | Grad-CAM gradient backpropagation mathematics, ReLU filtering, modality & classifier routing. |
+| **Member 3: Gourav** | **Clinical NLP, Automated Reporting & Chat** | `AI/report_generator.py`, `AI/conditions.py`, `chat_service.py`, `ChatAssistant.jsx` | ACR structured report formatting, telemetry context injection, automated PDF generation. |
+| **Member 4: Shreyansh** | **DICOM Standards, PACS & Medical Web Viewer** | `orthanc_service.py`, `dicomweb_service.py`, `DicomViewer.jsx`, `PacsPanel.jsx` | Binary DICOM tag parsing, Cornerstone canvas window leveling, Orthanc DICOMweb REST integration. |
+| **Member 5: Shivam** | **Backend Architecture, RBAC Security & DevOps** | `backend/app/api/routes.py`, `db_models.py`, `auth_service.py`, `docker/` | FastAPI REST routing, JWT authentication & RBAC, audit trails, Docker compose. |
+| **Member 6: Shreyash** | **Frontend Architecture, Design System & UX** | `Dashboard.jsx`, `Analyze.jsx`, `FindingsPanel.jsx`, `index.css` | Apple.com (`sk-`) flat design system, unified X-Ray/CT/MRI/US classification UI, Study Assistant UX. |

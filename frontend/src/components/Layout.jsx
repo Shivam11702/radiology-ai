@@ -7,33 +7,30 @@ export default function Layout({ user, onLogout }) {
   const { studyContext } = useStudyChat()
 
   const navClass = ({ isActive }) =>
-    `px-4 py-1.5 rounded-xl text-sm font-medium transition-colors ${
+    `px-4 py-1.5 rounded-full text-sm tracking-tight transition-colors ${
       isActive
-        ? 'bg-cyan-50 text-cyan-800 border border-cyan-200 font-semibold shadow-xs'
-        : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100 border border-transparent'
+        ? 'text-sk-ink font-semibold bg-sk-tertiary'
+        : 'text-sk-muted hover:text-sk-ink hover:bg-sk-secondary'
     }`
 
   return (
-    <div className="min-h-screen relative font-sans">
+    <div className="min-h-screen relative font-sans bg-sk-primary text-sk-ink">
       <MeshBackground />
 
       <header className="glass-nav sticky top-0 z-50">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex items-center justify-between h-16 gap-4">
+        <div className="max-w-[1680px] mx-auto px-4 md:px-10 lg:px-[90px]">
+          <div className="flex items-center justify-between h-16 gap-6">
             <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-cyan-600 to-indigo-600 flex items-center justify-center shadow-xs">
-                <svg className="w-5 h-5 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2}
+              <div className="w-8 h-8 rounded-lg bg-sk-ink flex items-center justify-center">
+                <svg className="w-4 h-4 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.75}
                     d="M9 3v2m6-2v2M9 19v2m6-2v2M5 9H3m2 6H3m18-6h-2m2 6h-2M7 19h10a2 2 0 002-2V7a2 2 0 00-2-2H7a2 2 0 00-2 2v10a2 2 0 002 2z" />
                 </svg>
               </div>
-              <div>
-                <h1 className="text-base sm:text-lg font-bold tracking-tight text-slate-900 leading-tight">Radiology AI</h1>
-                <p className="text-[10px] uppercase tracking-widest text-cyan-700 font-semibold leading-tight">Clinical CDS</p>
-              </div>
+              <span className="text-base font-semibold tracking-tight text-sk-ink">Radiology</span>
             </div>
 
-            <nav className="hidden md:flex items-center gap-1.5">
+            <nav className="hidden md:flex items-center gap-2">
               <NavLink to="/" className={navClass} end>Dashboard</NavLink>
               <NavLink to="/analyze" className={navClass}>Analyze</NavLink>
               <NavLink to="/patients" className={navClass}>Patients</NavLink>
@@ -43,18 +40,23 @@ export default function Layout({ user, onLogout }) {
               )}
             </nav>
 
-            <div className="flex items-center gap-3">
-              <div className="text-right hidden sm:block">
-                <p className="text-sm font-semibold text-slate-800 leading-tight">{user.full_name}</p>
-                <p className="text-[11px] text-slate-500 capitalize leading-tight mt-0.5">{user.role}</p>
+            <div className="flex items-center gap-4">
+              <div className="text-right hidden sm:flex items-center gap-2">
+                <span className="text-sm font-medium text-sk-ink">{user.full_name}</span>
+                <span className="text-xs text-sk-muted capitalize">({user.role})</span>
               </div>
-              <button onClick={onLogout} className="btn-secondary text-sm font-medium px-3.5 py-1.5 rounded-lg">Logout</button>
+              <button
+                onClick={onLogout}
+                className="text-sm font-normal text-sk-link hover:underline px-2 py-1"
+              >
+                Sign out
+              </button>
             </div>
           </div>
         </div>
       </header>
 
-      <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+      <main className="max-w-[1680px] mx-auto px-4 md:px-10 lg:px-[90px] py-8">
         <Outlet />
       </main>
 

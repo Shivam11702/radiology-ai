@@ -1,8 +1,8 @@
-# 12-Slide PPT Outline — Clinical Presentation Outline
+# 12-Slide Capstone Presentation Outline
 
 **Title:** Radiology AI Assistant — Explainable Multi-Modality Clinical Decision Support
 
-Copy each slide into PowerPoint. Demo X-ray live; show CT/MRI/US as architecture + working pipelines.
+Copy each slide into PowerPoint for final-year capstone evaluation. Demo X-ray live; show CT/MRI/US as working research baseline pipelines in the same platform.
 
 ---
 
@@ -33,16 +33,16 @@ One platform:
 
 ---
 
-## Slide 4 — MVP vs Full Spec (honest)
+## Slide 4 — Production MVP vs Research Baselines
 
-| Now (internal round) | Next phases |
-|----------------------|-------------|
-| **Chest X-ray** DenseNet121 / CheXNet | CT nodules (nnU-Net, LIDC-IDRI) |
-| 12+ chest findings + Grad-CAM | MRI tumors + volume (BraTS, MONAI) |
-| Report + PDF + dashboard | US BI-RADS (BUSI, MedSAM) |
-| Orthanc + DICOMweb + FHIR stubs | Full QIDO/WADO production |
+| Production MVP (XR) | Research Baselines (CT / MR / US) |
+|---|---|
+| **Chest X-ray** DenseNet121 / CheXNet (`all_scores` across 18 pathologies) | Chest CT (4 histology classes) |
+| Calibrated findings + Grad-CAM | Brain MRI (4 tumour classes) |
+| Report + PDF + dashboard | Breast Ultrasound (3 BI-RADS/BUSI classes) |
+| Orthanc + DICOMweb + FHIR | Selectable backbones (`densenet121`, `resnet50`, `efficientnet_b0`, `convnext_tiny`) |
 
-**Judges want one polished workflow** — X-ray is that workflow. CT/MRI/US are **live pipelines** in the same product.
+X-ray serves as the primary clinical workflow, while CT, MRI, and Ultrasound run as live, fail-closed research baseline pipelines in the same product.
 
 ---
 
@@ -115,12 +115,12 @@ Metrics: Accuracy, Precision, Recall, F1, AUC
 
 ---
 
-## Slide 12 — Ask & Close
-Built in hackathon window: working X-ray CDS + multi-modality architecture.  
-**Ask:** mentor radiologist, hospital pilot, validated datasets.  
-**Line:** *We don’t replace radiologists. We give them superpowers.*
+## Slide 12 — Future Work & Close
+Final-year capstone project: working X-ray CDS + multi-modality classifier registry.  
+**Future Work:** prospective clinical validation, hospital PACS pilot, and multi-center datasets.  
+**Line:** *Assists radiologists with transparent evidence; final interpretation remains with the clinician.*
 
 ---
 
-## Judge one-liner
-> “MVP is explainable chest X-ray CDS. Same platform already routes CT nodule, MRI tumor volume, and ultrasound BI-RADS, with Orthanc, DICOMweb, and FHIR — so we match the full problem statement without shipping four unfinished models.”
+## Capstone Summary Line
+> "Our capstone delivers an explainable chest X-ray CDS workflow alongside a unified classifier registry for Chest CT, Brain MRI, and Breast Ultrasound—complete with Orthanc PACS, DICOMweb, HL7 FHIR, and empirical benchmark transparency."
